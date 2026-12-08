@@ -1,13 +1,12 @@
-import { translations } from "../contents/translations";
+import { highlightEN } from "../contents/HighlightContent";
 import { PreviewSectionLayout } from "./PreviewSectionLayout";
 
 export function HighlightSection() {
-  const t = translations.highlight;
+  const t = highlightEN;
 
   return (
     <PreviewSectionLayout
       id="highlight"
-      sectionLabel={t.sectionLabel}
       heading={t.heading}
       headingAccent={t.headingAccent}
       body={t.body}

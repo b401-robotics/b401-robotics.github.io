@@ -2,10 +2,24 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --font-sans: 'Work Sans', sans-serif;
+  --font-display: 'Archivo', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
 @layer base {
   :root {
+    --bg-ground: #f1f5f9;
+    --fg-primary: #18181b;
+    --caret-color: #18181b;
+    --selection-bg: #18181b;
+    --selection-fg: #fafafa;
+    --backdrop-scrim: rgba(9, 9, 11, 0.6);
+    --scrollbar-thumb: rgba(113, 113, 122, 0.5);
+    --scrollbar-thumb-hover: rgba(113, 113, 122, 0.7);
     color-scheme: light dark;
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Work Sans', sans-serif;
 
     &:has(> head > meta[name="color-scheme"][content="dark"]) {
       color-scheme: dark;
@@ -13,6 +27,16 @@
     &:has(> head > meta[name="color-scheme"][content="light"]) {
       color-scheme: light;
     }
+  }
+
+  html.dark {
+    --bg-ground: #09090b;
+    --fg-primary: #f4f4f5;
+    --caret-color: #f4f4f5;
+    --selection-bg: #f4f4f5;
+    --selection-fg: #18181b;
+    background-color: var(--bg-ground);
+    color: var(--fg-primary);
   }
 
   /* Modern dialog and top layer defaults */
@@ -23,44 +47,38 @@
   dialog::backdrop {
     overflow: hidden;
     overscroll-behavior: contain;
-    background-color: rgba(9, 9, 11, 0.6);
+    background-color: var(--backdrop-scrim);
     backdrop-filter: blur(4px);
   }
 
   html {
     scroll-behavior: smooth;
-    transition: filter 0.5s ease-in-out, background-color 0.5s ease-in-out;
-  }
-  
-  html.dark {
-    background-color: #09090b;
-    color: #f8fafc;
+    transition: background-color 0.3s ease-in-out;
   }
 
   body {
     @apply m-0 bg-slate-100 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100;
-    caret-color: #18181b;
+    caret-color: var(--caret-color);
     position: relative;
   }
 
-  html.dark body {
-    caret-color: #f4f4f5;
+  p {
+    text-wrap: pretty;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
   }
 
   ::selection {
-    background-color: #18181b;
-    color: #fafafa;
-  }
-
-  html.dark ::selection {
-    background-color: #f4f4f5;
-    color: #18181b;
+    background-color: var(--selection-bg);
+    color: var(--selection-fg);
   }
 }
 
 @layer utilities {
   .font-display {
-    font-family: 'Poppins', sans-serif;
+    font-family: 'Archivo', sans-serif;
   }
 
   /* Navbar horizontal padding — keeps the logo and toggles flush with the
@@ -71,22 +89,14 @@
     padding-right: max(1.5rem, calc((100vw - 85rem) / 2));
   }
 
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
+  .focus-ring {
+    @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 dark:focus-visible:ring-zinc-100 dark:focus-visible:ring-offset-zinc-950;
   }
 
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
-    width: 0;
-    height: 0;
-  }
-
-  /* Fading thin scrollbar — the thumb opacity is driven by the
-     --sb-opacity custom property so it can fade in / out smoothly. */
+  /* Fading thin scrollbar */
   .scrollbar-fade {
     scrollbar-width: thin;
-    scrollbar-color: rgba(113, 113, 122, 0.5) transparent;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
   }
 
   .scrollbar-fade::-webkit-scrollbar {
@@ -99,19 +109,15 @@
   }
 
   .scrollbar-fade::-webkit-scrollbar-thumb {
-    background-color: rgba(113, 113, 122, 0.5);
+    background-color: var(--scrollbar-thumb);
     border-radius: 9999px;
   }
 
   .scrollbar-fade::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(113, 113, 122, 0.7);
+    background-color: var(--scrollbar-thumb-hover);
   }
 
-  /* Removed gradient-text */
-
-  /* ---- Semantic color tokens (roles, not raw zinc) ----
-     These map the existing zinc palette to named roles so a palette change
-     is a one-line edit here instead of a repo-wide find/replace. */
+  /* ---- Semantic color tokens (roles, not raw zinc) ---- */
   .surface {
     @apply border border-zinc-200 bg-white dark:border-white/10 dark:bg-white/[0.04];
   }
@@ -151,8 +157,8 @@
 
   /* Display heading token. */
   .section-heading {
-    font-family: 'Poppins', sans-serif;
-    @apply font-bold tracking-tight leading-[1.05] text-zinc-900 dark:text-zinc-100;
+    font-family: 'Archivo', sans-serif;
+    @apply font-extrabold tracking-tight leading-[1.05] text-zinc-900 dark:text-zinc-100;
   }
 
   /* 1px theme-adaptive horizontal rule. */
@@ -163,7 +169,7 @@
   /* Asymmetric section header: heading left, body copy right,
      closed by a hairline. Stacks on mobile. */
   .section-header {
-    @apply mb-24 flex flex-col gap-4 border-b border-zinc-200 pb-10
+    @apply mb-10 md:mb-16 lg:mb-24 flex flex-col gap-4 border-b border-zinc-200 pb-8 md:pb-10
       md:flex-row md:items-end md:justify-between dark:border-white/10;
   }
 
@@ -197,34 +203,80 @@
   .section-padding {
     @apply px-6 md:px-10 lg:px-14 py-12 md:py-16;
   }
-
 }
 
 @keyframes fade-in {
-  0% { opacity: 0; transform: translateY(40px) scale(0.9); filter: blur(5px); }
-  60% { opacity: 1; transform: translateY(-5px) scale(1.02); filter: blur(0px); }
-  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0px); }
+  0% { opacity: 0; transform: translateY(12px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes grid-move {
-  0% { background-position: 0 0; }
-  100% { background-position: 60px 60px; }
+@keyframes fade-in-reduced {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes reveal-up {
+  0% { opacity: 0; transform: translateY(20px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes reveal-scale {
+  0% { opacity: 0; transform: scale(0.96) translateY(12px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
 }
 
 .animate-fade-in {
-  animation: fade-in 1s ease-out both;
+  animation: fade-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@layer utilities {
+  .animate-reveal {
+    animation: reveal-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .animate-reveal-scale {
+    animation: reveal-scale 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  /* Shimmer placeholder used by SectionSkeleton and any deferred content. */
+  .skeleton {
+    background: linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.05) 0%,
+      rgba(0, 0, 0, 0.10) 50%,
+      rgba(0, 0, 0, 0.05) 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.6s ease-in-out infinite;
+    border-radius: 2px;
+  }
+  .dark .skeleton {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.04) 0%,
+      rgba(255, 255, 255, 0.10) 50%,
+      rgba(255, 255, 255, 0.04) 100%
+    );
+    background-size: 200% 100%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* Keep opacity/color/state feedback; drop spatial movement and long
-     decorative motion. Entrance fades stay but become non-translating so state changes remain legible. */
-  .animate-fade-in {
+  .animate-fade-in,
+  .animate-reveal,
+  .animate-reveal-scale {
+    animation-name: fade-in-reduced;
     animation-duration: 150ms !important;
     animation-delay: 0ms !important;
-    transform: none !important;
-    filter: none !important;
+  }
+  .skeleton {
+    animation: none;
   }
   html {
     scroll-behavior: auto;
+    transition: none;
   }
 }

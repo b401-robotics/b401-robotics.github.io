@@ -14,6 +14,7 @@ interface PersonModalProps {
     experience?: readonly string[];
     achievements?: readonly string[];
     contact?: string;
+    publicationsUrl?: string;
   };
   aboutLabel?: string;
   educationLabel: string;
@@ -22,6 +23,8 @@ interface PersonModalProps {
   experienceLabel?: string;
   achievementsLabel?: string;
   contactLabel?: string;
+  publicationsLabel?: string;
+  publicationsCta?: string;
   showResearchHeader?: boolean;
   onClose: () => void;
 }
@@ -35,6 +38,8 @@ export function PersonModal({
   experienceLabel,
   achievementsLabel,
   contactLabel,
+  publicationsLabel,
+  publicationsCta,
   showResearchHeader = true,
   onClose,
 }: PersonModalProps) {
@@ -44,18 +49,18 @@ export function PersonModal({
     <dialog
       ref={modalRef}
       aria-labelledby="person-modal-title"
-      {...({ closedby: "any" } as any)}
-      className="m-auto w-full max-w-3xl max-h-[90vh] bg-white dark:bg-zinc-900 overflow-hidden flex flex-col md:flex-row border border-zinc-200 dark:border-white/10 shadow-2xl p-0 text-zinc-900 dark:text-zinc-100 animate-fade-in"
+      closedby="any"
+      className="m-auto w-full max-w-3xl max-h-[90vh] surface-raised overflow-hidden flex flex-col md:flex-row shadow-2xl p-0 fg animate-fade-in"
       style={{ animationDuration: "0.15s", animationDelay: "0s" }}
     >
       {/* Close Button */}
       <button
         type="button"
         onClick={onClose}
-        className="absolute top-4 right-4 z-10 w-11 h-11 flex items-center justify-center bg-black/10 hover:bg-black/20 text-zinc-800 dark:text-zinc-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
+        className="absolute top-4 right-4 z-10 w-11 h-11 flex items-center justify-center bg-zinc-900/80 hover:bg-zinc-900 text-white border border-white/20 backdrop-blur-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
         aria-label="Close dialog"
       >
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg aria-hidden="true" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
         </svg>
       </button>
@@ -80,11 +85,11 @@ export function PersonModal({
       </div>
 
       {/* Info Area */}
-      <div className="flex-1 p-6 sm:p-8 overflow-y-auto">
-        <h3 id="person-modal-title" className="font-display font-bold text-xl md:text-2xl text-zinc-900 dark:text-zinc-100 leading-tight mb-2">
+      <div className="flex-1 p-6 sm:p-8 overflow-y-auto scrollbar-fade">
+        <h3 id="person-modal-title" className="font-display font-bold text-xl md:text-2xl fg leading-tight mb-2 pr-10">
           {person.name}
         </h3>
-        <p className="fg-muted font-medium text-sm mb-6 pb-6 border-b border-zinc-200 dark:border-white/10">
+        <p className="fg-muted font-medium text-sm mb-6 pb-6 border-b border-hairline">
           {person.role}
           {person.specialty ? ` • ${person.specialty}` : ""}
         </p>
@@ -92,7 +97,7 @@ export function PersonModal({
         <div className="space-y-6">
           {person.about && (
             <div>
-              <h4 className="text-xs font-bold text-zinc-900 dark:text-zinc-100 uppercase tracking-wider mb-3">
+              <h4 className="text-xs font-bold fg uppercase tracking-wider mb-3">
                 {aboutLabel || "About"}
               </h4>
               <p className="text-sm fg-muted leading-relaxed whitespace-pre-line">
@@ -103,7 +108,7 @@ export function PersonModal({
 
           {person.education && person.education.length > 0 && (
             <div>
-              <h4 className="text-xs font-bold text-zinc-900 dark:text-zinc-100 uppercase tracking-wider mb-3">
+              <h4 className="text-xs font-bold fg uppercase tracking-wider mb-3">
                 {educationLabel}
               </h4>
               <ul className="space-y-2">
@@ -112,7 +117,7 @@ export function PersonModal({
                     key={i}
                     className="text-sm fg-muted flex items-start gap-2.5"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-zinc-400 mt-1.5 shrink-0" />
+                    <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-zinc-400 mt-1.5 shrink-0" />
                     <span className="leading-relaxed">{edu}</span>
                   </li>
                 ))}
@@ -122,7 +127,7 @@ export function PersonModal({
 
           {person.thesis && person.thesis.length > 0 && (
             <div>
-              <h4 className="text-xs font-bold text-zinc-900 dark:text-zinc-100 uppercase tracking-wider mb-3">
+              <h4 className="text-xs font-bold fg uppercase tracking-wider mb-3">
                 {thesisLabel}
               </h4>
               <ul className="space-y-2">
@@ -131,7 +136,7 @@ export function PersonModal({
                     key={i}
                     className="text-sm fg-muted flex items-start gap-2.5"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-zinc-400 mt-1.5 shrink-0" />
+                    <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-zinc-400 mt-1.5 shrink-0" />
                     <span className="leading-relaxed">{item}</span>
                   </li>
                 ))}
@@ -142,7 +147,7 @@ export function PersonModal({
           {person.expertise && (
             <div>
               {showResearchHeader && (
-                <h4 className="text-xs font-bold text-zinc-900 dark:text-zinc-100 uppercase tracking-wider mb-3">
+                <h4 className="text-xs font-bold fg uppercase tracking-wider mb-3">
                   {researchLabel}
                 </h4>
               )}
@@ -152,9 +157,27 @@ export function PersonModal({
             </div>
           )}
 
+          {person.publicationsUrl && (
+            <div>
+              <h4 className="text-xs font-bold fg uppercase tracking-wider mb-3">
+                {publicationsLabel ?? "Publications"}
+              </h4>
+              <a
+                href={person.publicationsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Open publication profile for ${person.name}`}
+                className="flex items-center justify-between gap-3 min-h-[44px] border border-hairline px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-white/30 transition-colors focus-ring"
+              >
+                <span>{publicationsCta ?? "Open Publication Profile"}</span>
+                <span aria-hidden="true" className="shrink-0">↗</span>
+              </a>
+            </div>
+          )}
+
           {person.experience && person.experience.length > 0 && (
             <div>
-              <h4 className="text-xs font-bold text-zinc-900 dark:text-zinc-100 uppercase tracking-wider mb-3">
+              <h4 className="text-xs font-bold fg uppercase tracking-wider mb-3">
                 {experienceLabel}
               </h4>
               <ul className="space-y-2">
@@ -163,7 +186,7 @@ export function PersonModal({
                     key={i}
                     className="text-sm fg-muted flex items-start gap-2.5"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-zinc-400 mt-1.5 shrink-0" />
+                    <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-zinc-400 mt-1.5 shrink-0" />
                     <span className="leading-relaxed">{exp}</span>
                   </li>
                 ))}
@@ -173,7 +196,7 @@ export function PersonModal({
 
           {person.achievements && person.achievements.length > 0 && (
             <div>
-              <h4 className="text-xs font-bold text-zinc-900 dark:text-zinc-100 uppercase tracking-wider mb-3">
+              <h4 className="text-xs font-bold fg uppercase tracking-wider mb-3">
                 {achievementsLabel}
               </h4>
               <ul className="space-y-2">
@@ -182,7 +205,7 @@ export function PersonModal({
                     key={i}
                     className="text-sm fg-muted flex items-start gap-2.5"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-zinc-400 mt-1.5 shrink-0" />
+                    <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-zinc-400 mt-1.5 shrink-0" />
                     <span className="leading-relaxed">{ach}</span>
                   </li>
                 ))}
@@ -192,7 +215,7 @@ export function PersonModal({
 
           {person.contact && (
             <div>
-              <h4 className="text-xs font-bold text-zinc-900 dark:text-zinc-100 uppercase tracking-wider mb-3">
+              <h4 className="text-xs font-bold fg uppercase tracking-wider mb-3">
                 {contactLabel}
               </h4>
               <ul className="space-y-2">
@@ -205,20 +228,20 @@ export function PersonModal({
                       key={i}
                       className="text-sm fg-muted flex items-start gap-2.5"
                     >
-                      <span className="w-1.5 h-1.5 rounded-full bg-zinc-400 mt-1.5 shrink-0" />
+                      <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-zinc-400 mt-1.5 shrink-0" />
                       {item.startsWith("http://") || item.startsWith("https://") ? (
                         <a
                           href={item}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="leading-relaxed break-words underline text-zinc-900 dark:text-zinc-100 hover:text-zinc-600 dark:hover:text-zinc-300 transition-colors"
+                          className="inline-flex items-center min-h-[44px] leading-relaxed break-words underline fg hover:text-zinc-600 dark:hover:text-zinc-300 transition-colors focus-ring"
                         >
                           {item.replace(/^https?:\/\/(www\.)?/, "")} ↗
                         </a>
                       ) : item.includes("@") && !item.includes(" ") ? (
                         <a
                           href={`mailto:${item}`}
-                          className="leading-relaxed break-words underline text-zinc-900 dark:text-zinc-100 hover:text-zinc-600 dark:hover:text-zinc-300 transition-colors"
+                          className="inline-flex items-center min-h-[44px] leading-relaxed break-words underline fg hover:text-zinc-600 dark:hover:text-zinc-300 transition-colors focus-ring"
                         >
                           {item}
                         </a>

@@ -1,7 +1,11 @@
-import { translations } from "../contents/translations";
+import { projectsEN } from "../contents/ProjectsContent";
 
-export function ProjectsSection() {
-  const t = translations.projects;
+interface ProjectsSectionProps {
+  standalone?: boolean;
+}
+
+export function ProjectsSection({ standalone = false }: ProjectsSectionProps = {}) {
+  const t = projectsEN;
 
   const getStatusLabel = (status: string) => {
     switch (status) {
@@ -12,6 +16,8 @@ export function ProjectsSection() {
     }
   };
 
+  const HeadingTag = standalone ? "h1" : "h2";
+
   return (
     <section
       id="projects"
@@ -20,19 +26,19 @@ export function ProjectsSection() {
       <div className="max-w-[85rem] w-full mx-auto">
         {/* Header */}
         <div className="mb-10 shrink-0 animate-fade-in relative" style={{ animationDelay: "0.1s" }}>
-          <h2 className="section-heading mb-3 text-2xl md:text-3xl">
+          <HeadingTag className={`section-heading mb-3 ${standalone ? "text-4xl md:text-6xl" : "text-2xl md:text-3xl"}`}>
             {t.heading} <span className="fg-muted">{t.headingAccent}</span>
-          </h2>
+          </HeadingTag>
           <p className="fg-muted text-sm md:text-base max-w-2xl leading-relaxed">
             {t.body}
           </p>
         </div>
 
-        {/* Project grid — news-style */}
+        {/* Project grid */}
         <div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10 pb-2 animate-fade-in" style={{ animationDelay: "0.2s" }}>
             {t.items.map((project) => (
-              <article key={project.title} className="group flex flex-col">
+              <article key={project.title} className="flex flex-col">
                 {/* Image on top */}
                 <div className="corner-frame aspect-[16/10] w-full mb-5">
                   {project.image ? (
@@ -41,7 +47,7 @@ export function ProjectsSection() {
                       alt={project.title}
                       width={640}
                       height={400}
-                      className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                      className="h-full w-full object-cover"
                       loading="lazy"
                       decoding="async"
                     />
@@ -50,11 +56,11 @@ export function ProjectsSection() {
 
                 {/* Metadata line */}
                 <div className="kicker mb-3">
-                  {t.sectionLabel} <span className="fg-meta">•</span> {getStatusLabel(project.status)}
+                  {t.sectionLabel} <span aria-hidden="true" className="fg-meta">•</span> {getStatusLabel(project.status)}
                 </div>
 
                 {/* Title */}
-                <h3 className="font-display font-bold text-xl md:text-2xl tracking-tight text-zinc-900 dark:text-zinc-100 mb-3 leading-snug">
+                <h3 className="font-display font-bold text-xl md:text-2xl tracking-tight fg mb-3 leading-snug">
                   {project.title}
                 </h3>
 
@@ -72,7 +78,7 @@ export function ProjectsSection() {
                     {project.tags.map((member) => (
                       <span
                         key={member}
-                        className="inline-flex items-center px-2.5 py-1 border border-zinc-300 text-[11px] text-zinc-600 dark:border-white/15 dark:text-zinc-300"
+                        className="inline-flex items-center px-2.5 py-1 border border-zinc-300 text-xs text-zinc-700 dark:border-white/15 dark:text-zinc-300"
                       >
                         {member}
                       </span>

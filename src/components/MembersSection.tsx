@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { translations } from "../contents/translations";
+import { membersEN } from "../contents/MembersContent";
 import {
   lecturers,
   assistants,
@@ -15,8 +15,7 @@ interface MembersSectionProps {
   preview?: boolean;
 }
 
-// Small L-shaped tick — one at each corner of the frame. The signature of
-// the "blueprint" treatment.
+// Small L-shaped tick — one at each corner of the frame.
 function CornerTicks() {
   const base = "pointer-events-none absolute h-3 w-3 border-zinc-400 dark:border-zinc-500";
   return (
@@ -45,7 +44,7 @@ function PersonCard({ name, role, image, initials, year, delay, onClick }: Perso
       type="button"
       onClick={onClick}
       aria-label={`View profile: ${name}`}
-      className="group flex w-full flex-col text-left animate-fade-in focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 dark:focus-visible:ring-zinc-100"
+      className="group flex w-full flex-col text-left animate-fade-in focus-ring"
       style={{ animationDelay: `${delay}s` }}
     >
       <div className="relative aspect-[4/5] w-full bg-zinc-200 dark:bg-zinc-900">
@@ -71,10 +70,10 @@ function PersonCard({ name, role, image, initials, year, delay, onClick }: Perso
 
       <div className="mt-4 w-full">
         <span className="block h-px w-6 bg-zinc-300 transition-[width,background-color] duration-300 group-hover:w-full group-hover:bg-zinc-900 dark:bg-zinc-700 dark:group-hover:bg-zinc-100" />
-        <p className="mt-3 font-display text-base font-semibold leading-snug tracking-tight text-zinc-900 dark:text-zinc-100">
+        <p className="mt-3 font-display text-base font-semibold leading-snug tracking-tight fg">
           {name}
         </p>
-        <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] fg-muted">
+        <p className="mt-1 kicker fg-muted">
           {role}
         </p>
         {year && (
@@ -105,10 +104,10 @@ function Group({ numeral, label, count, children }: GroupProps) {
           {numeral}
         </span>
         <div className="relative z-10 pb-1">
-          <h3 className="font-display text-2xl font-bold tracking-tight text-zinc-900 md:text-3xl dark:text-zinc-100">
+          <h2 className="font-display text-2xl font-bold tracking-tight fg md:text-3xl">
             {label}
-          </h3>
-          <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] fg-meta">
+          </h2>
+          <p className="mt-1 kicker">
             {count} people
           </p>
         </div>
@@ -121,7 +120,7 @@ function Group({ numeral, label, count, children }: GroupProps) {
 }
 
 export function MembersSection({ preview = false }: MembersSectionProps = {}) {
-  const t = translations.members;
+  const t = membersEN;
   const [selectedLecturer, setSelectedLecturer] = useState<I_lecturers | null>(null);
   const [selectedAssistant, setSelectedAssistant] = useState<I_assistant | null>(null);
   const [selectedAlumni, setSelectedAlumni] = useState<I_alumni | null>(null);
@@ -138,7 +137,7 @@ export function MembersSection({ preview = false }: MembersSectionProps = {}) {
                   {t.heading} <span className="fg-muted">{t.headingAccent}</span>
                 </h2>
               </div>
-              <p className="max-w-xl text-base leading-relaxed text-zinc-600 md:text-lg dark:text-zinc-300">
+              <p className="max-w-xl text-base leading-relaxed fg-muted md:text-lg">
                 {t.body}
               </p>
             </div>
@@ -167,10 +166,10 @@ export function MembersSection({ preview = false }: MembersSectionProps = {}) {
           <div className="flex justify-start pt-2">
             <Link
               to="/members"
-              className="inline-flex items-center gap-3 border border-zinc-900 bg-zinc-900 px-6 py-3 text-sm font-medium text-white transition-[opacity,transform] duration-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 group dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900 dark:focus:ring-zinc-100"
+              className="inline-flex items-center gap-3 min-h-[44px] border border-zinc-900 bg-zinc-900 px-6 py-3 text-sm font-medium text-white transition-[opacity,transform] duration-300 hover:-translate-y-0.5 focus-ring group dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
             >
               {t.viewAll}
-              <span className="transition-transform group-hover:translate-x-1">→</span>
+              <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span>
             </Link>
           </div>
         </div>
@@ -185,10 +184,13 @@ export function MembersSection({ preview = false }: MembersSectionProps = {}) {
               specialty: selectedLecturer.specialty,
               education: selectedLecturer.education,
               expertise: selectedLecturer.expertise,
+              publicationsUrl: selectedLecturer.publicationsUrl,
             }}
             aboutLabel={t.modalAboutLabel}
             educationLabel={t.modalEducationLabel}
             researchLabel={t.modalResearchLabel}
+            publicationsLabel={t.modalPublicationsLabel}
+            publicationsCta={t.modalPublicationsCta}
             onClose={() => setSelectedLecturer(null)}
           />
         )}
@@ -201,10 +203,10 @@ export function MembersSection({ preview = false }: MembersSectionProps = {}) {
       <div className="mx-auto w-full max-w-[85rem]">
         {/* Header */}
         <header className="section-header">
-          <h2 className="section-heading max-w-2xl text-4xl md:text-6xl">
+          <h1 className="section-heading max-w-2xl text-4xl md:text-6xl">
             {t.heading} <span className="fg-muted">{t.headingAccent}</span>
-          </h2>
-          <p className="max-w-xl text-base leading-relaxed text-zinc-600 md:text-lg dark:text-zinc-300">
+          </h1>
+          <p className="max-w-xl text-base leading-relaxed fg-muted md:text-lg">
             {t.body}
           </p>
         </header>
@@ -265,10 +267,13 @@ export function MembersSection({ preview = false }: MembersSectionProps = {}) {
             specialty: selectedLecturer.specialty,
             education: selectedLecturer.education,
             expertise: selectedLecturer.expertise,
+            publicationsUrl: selectedLecturer.publicationsUrl,
           }}
           aboutLabel={t.modalAboutLabel}
           educationLabel={t.modalEducationLabel}
           researchLabel={t.modalResearchLabel}
+          publicationsLabel={t.modalPublicationsLabel}
+          publicationsCta={t.modalPublicationsCta}
           onClose={() => setSelectedLecturer(null)}
         />
       )}

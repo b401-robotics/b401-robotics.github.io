@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 
 interface PreviewSectionLayoutProps {
   id: string;
-  sectionLabel: string;
   heading: string;
   headingAccent: string;
   body: string;
@@ -15,7 +14,6 @@ interface PreviewSectionLayoutProps {
 
 export function PreviewSectionLayout({
   id,
-  sectionLabel,
   heading,
   headingAccent,
   body,
@@ -44,10 +42,10 @@ export function PreviewSectionLayout({
             </p>
             <Link
               to={ctaTo}
-              className="inline-flex items-center gap-3 border border-zinc-900 bg-zinc-900 px-6 py-3 text-sm font-medium text-white transition-[opacity,transform] duration-300 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 group dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900 dark:focus:ring-zinc-100"
+              className="inline-flex items-center gap-3 min-h-[44px] border border-zinc-900 bg-zinc-900 px-6 py-3 text-sm font-medium text-white transition-[opacity,transform] duration-300 hover:-translate-y-0.5 focus-ring group dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
             >
               {ctaLabel}
-              <span className="transition-transform group-hover:translate-x-1">→</span>
+              <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span>
             </Link>
           </div>
 
@@ -60,7 +58,7 @@ export function PreviewSectionLayout({
                   alt={imageAlt || heading}
                   width={800}
                   height={600}
-                  className="h-full w-full object-cover transition-transform duration-700 ease-out hover:scale-[1.04]"
+                  className="h-full w-full object-cover"
                   loading="lazy"
                   decoding="async"
                 />

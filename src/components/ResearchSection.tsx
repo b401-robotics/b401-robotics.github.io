@@ -1,13 +1,12 @@
-import { translations } from "../contents/translations";
+import { researchEN } from "../contents/ResearchContent";
 import { PreviewSectionLayout } from "./PreviewSectionLayout";
 
 export function ResearchSection() {
-  const r = translations.research;
+  const r = researchEN;
 
   return (
     <PreviewSectionLayout
       id="research"
-      sectionLabel={r.sectionLabel}
       heading={r.heading}
       headingAccent={r.headingAccent}
       body={r.body}

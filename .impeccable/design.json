@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-19T00:00:00.000Z",
+  "generatedAt": "2026-11-27T02:19:00.000Z",
   "title": "Design System: B401 Robotics Laboratory",
   "extensions": {
     "colorMeta": {
@@ -22,11 +22,35 @@
         "canonical": "#ffffff",
         "tonalRamp": ["#000000", "#18181b", "#27272a", "#52525b", "#a1a1aa", "#d4d4d8", "#f4f4f5", "#ffffff"]
       },
+      "surface-raised": {
+        "role": "neutral",
+        "displayName": "Raised Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#09090b", "#18181b", "#27272a", "#52525b", "#a1a1aa", "#d4d4d8", "#f4f4f5", "#ffffff"]
+      },
       "border-hairline": {
         "role": "neutral",
         "displayName": "Hairline Border",
         "canonical": "#e4e4e7",
         "tonalRamp": ["#18181b", "#27272a", "#3f3f46", "#71717a", "#a1a1aa", "#d4d4d8", "#e4e4e7", "#fafafa"]
+      },
+      "fg": {
+        "role": "neutral",
+        "displayName": "Obsidian Foreground",
+        "canonical": "#18181b",
+        "tonalRamp": ["#09090b", "#18181b", "#27272a", "#3f3f46", "#71717a", "#a1a1aa", "#e4e4e7", "#f4f4f5"]
+      },
+      "fg-muted": {
+        "role": "neutral",
+        "displayName": "Muted Body Text",
+        "canonical": "#52525b",
+        "tonalRamp": ["#18181b", "#27272a", "#3f3f46", "#52525b", "#71717a", "#a1a1aa", "#d4d4d8", "#f4f4f5"]
+      },
+      "fg-meta": {
+        "role": "neutral",
+        "displayName": "Metadata Label Zinc",
+        "canonical": "#52525b",
+        "tonalRamp": ["#18181b", "#27272a", "#3f3f46", "#52525b", "#71717a", "#a1a1aa", "#d4d4d8", "#f4f4f5"]
       },
       "danger": {
         "role": "danger",
@@ -38,23 +62,23 @@
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "Hero slogans and primary banners (Poppins bold)."
+        "purpose": "Hero slogans and primary banners (Archivo ExtraBold 800)."
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Section titles and facility room identifiers (Poppins bold)."
+        "purpose": "Section titles, modal headings, and facility room identifiers (Archivo ExtraBold 800)."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Project and member card titles (Poppins semi-bold)."
+        "purpose": "Project titles, member names, thesis cards, and practicum titles (Archivo semi-bold 600)."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Narrative paragraphs, abstracts, and documentation (DM Sans)."
+        "purpose": "Narrative paragraphs, abstracts, and documentation (Work Sans 400-700, 65ch max measure)."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Monospace uppercase kickers, dates, and metadata tags."
+        "purpose": "JetBrains Mono uppercase kickers, taxonomy tags, room codes, and date stamps (11px minimum)."
       }
     },
     "shadows": [
@@ -72,13 +96,18 @@
     "motion": [
       {
         "name": "ease-out-standard",
-        "value": "cubic-bezier(0, 0, 0.2, 1)",
-        "purpose": "Standard easing for hover micro-lifts and fades."
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Exponential ease-out for entrance animations and micro-lifts."
       },
       {
         "name": "fade-in",
-        "value": "fade-in 1s ease-out both",
-        "purpose": "Entrance animation for content sections."
+        "value": "fade-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both",
+        "purpose": "Compositor-only opacity and 12px translateY entrance for sections."
+      },
+      {
+        "name": "fade-in-reduced",
+        "value": "fade-in-reduced 150ms ease both",
+        "purpose": "Non-translating opacity-only entrance under prefers-reduced-motion."
       }
     ],
     "breakpoints": [
@@ -94,60 +123,61 @@
       "name": "Primary CTA Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "High-contrast action trigger with sharp rectangular edges and micro-lift hover.",
-      "html": "<button class=\"ds-btn-primary\">EXPLORE TESTBEDS <span class=\"ds-btn-arrow\">→</span></button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 12px; background: #18181b; color: #ffffff; border: 1px solid #18181b; padding: 12px 24px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; border-radius: 0; transition: transform 0.2s ease, opacity 0.2s ease; } .ds-btn-primary:hover { opacity: 0.9; transform: translateY(-2px); } .ds-btn-primary:focus-visible { outline: 2px solid #18181b; outline-offset: 2px; } .ds-btn-arrow { transition: transform 0.2s ease; } .ds-btn-primary:hover .ds-btn-arrow { transform: translateX(4px); }"
+      "description": "High-contrast 44px-tall action trigger with sharp rectangular edges and micro-lift hover.",
+      "html": "<button class=\"ds-btn-primary\">Explore Equipment <span class=\"ds-btn-arrow\">→</span></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; background: #18181b; color: #ffffff; border: 1px solid #18181b; padding: 12px 24px; font-family: 'Work Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; border-radius: 0; transition: transform 0.3s ease, opacity 0.3s ease; } .ds-btn-primary:hover { transform: translateY(-2px); } .ds-btn-primary:focus-visible { outline: 2px solid #18181b; outline-offset: 2px; } .ds-btn-arrow { transition: transform 0.2s ease; } .ds-btn-primary:hover .ds-btn-arrow { transform: translateX(4px); }"
     },
     {
       "name": "Corner Frame Specimen Card",
       "kind": "card",
       "refersTo": "card-specimen",
-      "description": "Photographic container framed by opposing L-shaped mechanical corner ticks.",
+      "description": "Photographic specimen container framed by opposing 12px L-shaped corner ticks.",
       "html": "<div class=\"ds-corner-frame\"><div class=\"ds-corner-content\">UR5e Collaborative Manipulator</div></div>",
-      "css": ".ds-corner-frame { position: relative; background: #e4e4e7; padding: 8px; border-radius: 0; } .ds-corner-frame::before, .ds-corner-frame::after { content: ''; position: absolute; width: 12px; height: 12px; pointer-events: none; border-color: #a1a1aa; } .ds-corner-frame::before { left: 0; top: 0; border-left: 1px solid #a1a1aa; border-top: 1px solid #a1a1aa; } .ds-corner-frame::after { right: 0; bottom: 0; border-right: 1px solid #a1a1aa; border-bottom: 1px solid #a1a1aa; } .ds-corner-content { width: 100%; aspect-ratio: 16/10; background: #ffffff; display: flex; align-items: center; justify-content: center; font-family: 'DM Sans', sans-serif; font-size: 14px; color: #52525b; }"
+      "css": ".ds-corner-frame { position: relative; background: #e4e4e7; padding: 8px; border-radius: 0; } .ds-corner-frame::before, .ds-corner-frame::after { content: ''; position: absolute; width: 12px; height: 12px; pointer-events: none; border-color: #a1a1aa; } .ds-corner-frame::before { left: 0; top: 0; border-left: 1px solid #a1a1aa; border-top: 1px solid #a1a1aa; } .ds-corner-frame::after { right: 0; bottom: 0; border-right: 1px solid #a1a1aa; border-bottom: 1px solid #a1a1aa; } .ds-corner-content { width: 100%; aspect-ratio: 4/3; background: #ffffff; display: flex; align-items: center; justify-content: center; font-family: 'Work Sans', sans-serif; font-size: 14px; color: #52525b; }"
     },
     {
-      "name": "Kicker Eyebrow",
+      "name": "Metadata Kicker Label",
       "kind": "custom",
       "refersTo": "kicker",
-      "description": "Uppercase monospace metadata label identifying category or taxonomy.",
-      "html": "<p class=\"ds-kicker\">RESEARCH // PHYSICAL AI</p>",
-      "css": ".ds-kicker { font-family: ui-monospace, monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.16em; color: #71717a; margin: 0; }"
+      "description": "AA-compliant 11px uppercase JetBrains Mono metadata label placed alongside or below headings.",
+      "html": "<span class=\"ds-kicker\">MANIPULATOR · TW2-901</span>",
+      "css": ".ds-kicker { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.16em; color: #52525b; margin: 0; }"
     },
     {
       "name": "Section Header Split",
       "kind": "custom",
       "refersTo": "section-header",
-      "description": "Asymmetric layout: kicker and bold display title on left, narrative on right, sealed by a 1px hairline.",
-      "html": "<header class=\"ds-section-header\"><div><p class=\"ds-kicker\">LABORATORY OVERVIEW</p><h2 class=\"ds-heading\">Robotics & Intelligent Systems</h2></div><p class=\"ds-narrative\">Conducting research in autonomous mobile robotics, physical AI, and multi-agent coordination.</p></header>",
-      "css": ".ds-section-header { display: flex; flex-direction: column; gap: 16px; border-bottom: 1px solid #e4e4e7; padding-bottom: 24px; margin-bottom: 32px; } @media (min-width: 768px) { .ds-section-header { flex-direction: row; align-items: flex-end; justify-content: space-between; } } .ds-kicker { font-family: ui-monospace, monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.16em; color: #71717a; margin: 0 0 8px 0; } .ds-heading { font-family: 'Poppins', sans-serif; font-size: 32px; font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; color: #18181b; margin: 0; } .ds-narrative { font-family: 'DM Sans', sans-serif; font-size: 15px; color: #52525b; line-height: 1.6; max-width: 380px; margin: 0; }"
+      "description": "Asymmetric layout with bare bold display heading on left, narrative on right, sealed by a 1px hairline.",
+      "html": "<header class=\"ds-section-header\"><h2 class=\"ds-heading\">Our <span class=\"ds-heading-muted\">Laboratories</span></h2><p class=\"ds-narrative\">Dedicated spaces for manipulation, embedded prototyping, networking, and autonomous systems.</p></header>",
+      "css": ".ds-section-header { display: flex; flex-direction: column; gap: 16px; border-bottom: 1px solid #e4e4e7; padding-bottom: 32px; margin-bottom: 40px; } @media (min-width: 768px) { .ds-section-header { flex-direction: row; align-items: flex-end; justify-content: space-between; padding-bottom: 40px; margin-bottom: 64px; } } .ds-heading { font-family: 'Archivo', sans-serif; font-size: 36px; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; color: #18181b; margin: 0; } .ds-heading-muted { color: #52525b; } .ds-narrative { font-family: 'Work Sans', sans-serif; font-size: 16px; color: #52525b; line-height: 1.6; max-width: 420px; margin: 0; }"
     },
     {
       "name": "Text Input Field",
       "kind": "input",
       "refersTo": "input-text",
-      "description": "Clean 1px border input with sharp rectangular corners and high-contrast focus ring.",
-      "html": "<input type=\"text\" class=\"ds-input\" placeholder=\"Enter query or subject...\" />",
-      "css": ".ds-input { width: 100%; padding: 12px 16px; background: #ffffff; border: 1px solid #e4e4e7; color: #18181b; font-family: 'DM Sans', sans-serif; font-size: 14px; border-radius: 0; box-sizing: border-box; transition: border-color 0.2s ease; } .ds-input:focus { outline: none; border-color: #18181b; } .ds-input::placeholder { color: #a1a1aa; }"
+      "description": "Sharp-cornered 1px border input with WCAG AA placeholder contrast and high-contrast focus ring.",
+      "html": "<input type=\"text\" class=\"ds-input\" placeholder=\"Ask a question about B401 Laboratory...\" />",
+      "css": ".ds-input { width: 100%; padding: 12px 16px; background: #ffffff; border: 1px solid #d4d4d8; color: #18181b; font-family: 'Work Sans', sans-serif; font-size: 14px; border-radius: 0; box-sizing: border-box; transition: border-color 0.2s ease; } .ds-input:focus-visible { outline: 2px solid #18181b; outline-offset: 2px; } .ds-input::placeholder { color: #52525b; }"
     },
     {
       "name": "Monospace Tag Chip",
       "kind": "chip",
       "refersTo": "chip",
-      "description": "Delicate rectangular tag with uppercase monospace tracking for project keywords.",
-      "html": "<span class=\"ds-chip\">ROS 2 HUMBLE</span>",
-      "css": ".ds-chip { display: inline-block; padding: 4px 10px; font-family: ui-monospace, monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.16em; border: 1px solid #e4e4e7; color: #71717a; border-radius: 0; background: transparent; }"
+      "description": "Rectangular 1px hairline tag for project members, sources, and taxonomy labels.",
+      "html": "<span class=\"ds-chip\">DOI RECORD</span>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; padding: 4px 10px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.16em; border: 1px solid #d4d4d8; color: #52525b; border-radius: 0; background: transparent; }"
     }
   ],
   "narrative": {
     "northStar": "The Robotics Blueprint",
-    "overview": "The B401 Robotics Laboratory design system is built on the aesthetic and mechanical discipline of technical engineering blueprints and physical laboratory instruments. The interface prioritizes clarity, informational density, and high-contrast readability. Every visual element communicates structural intent: stark monochrome zinc surfaces, razor-thin 1px architectural hairlines, technical monospace metadata kickers, and mechanical L-shaped corner framing ticks.\n\nRather than decorative embellishment, the system achieves distinction through precise proportions, deliberate typographic contrast, and restrained motion. Display headlines are rendered in geometric, bold Poppins to establish presence, anchored by a neutral DM Sans reading body, and cataloged via wide-tracked monospace tags.\n\nAnti-reference: Consumer SaaS slop. The interface rejects saturated purple/indigo gradient buttons, pill-shaped bubble badges, noisy decorative drop shadows, and artificial glassmorphism. Surfaces are flat, intentional, and strictly grounded in authentic laboratory evidence.",
+    "overview": "The B401 Robotics Laboratory design system is built on the aesthetic and mechanical discipline of technical engineering blueprints and physical laboratory instruments. The interface prioritizes clarity, informational density, and high-contrast readability. Every visual element communicates structural intent: stark monochrome zinc surfaces, razor-thin 1px architectural hairlines, technical monospace metadata kickers, and mechanical L-shaped corner framing ticks.\n\nRather than decorative embellishment, the system achieves distinction through precise proportions, deliberate typographic contrast, and restrained motion. Display headlines are rendered in wide, architectural Archivo to establish presence, anchored by a neutral Work Sans reading body, and cataloged via wide-tracked JetBrains Mono tags.\n\nAnti-reference: Consumer SaaS slop. The interface rejects saturated purple/indigo gradient buttons, pill-shaped bubble badges, noisy decorative drop shadows, and artificial glassmorphism. Surfaces are flat, intentional, and strictly grounded in authentic laboratory evidence.",
     "keyCharacteristics": [
       "Strict architectural flatness bounded by 1px hairline dividers.",
       "L-shaped corner ticks enclosing specimen cards, robotic hardware photos, and project assets.",
       "Monochrome blueprint zinc palette with functional status signaling only.",
-      "High-contrast typography pairing Poppins display, DM Sans body, and monospace label scales.",
-      "Clean technical affordances with sharp right-angle geometries."
+      "High-contrast typography pairing Archivo display, Work Sans body, and JetBrains Mono label scales.",
+      "Clean technical affordances with sharp right-angle geometries.",
+      "Rigorous accessibility standards: WCAG AA contrast compliance (4.5:1 on metadata at 11px), 44px minimum tap targets, keyboard focus rings (.focus-ring), and comprehensive prefers-reduced-motion support."
     ],
     "rules": [
       {
@@ -161,13 +191,13 @@
         "section": "colors"
       },
       {
-        "name": "The Kicker Precedence Rule",
-        "body": "Every major section heading must be preceded by an uppercase monospace kicker establishing context or taxonomy before the title is read.",
+        "name": "The Metadata-Only Kicker Rule",
+        "body": "Section headings stand alone; no kicker or eyebrow may sit above a section heading (with the single sanctioned exception of the home hero banner). Monospace uppercase labels are reserved for metadata: card taxonomy tags, record metadata lines, group labels, status chips, and date stamps.",
         "section": "typography"
       },
       {
         "name": "The Solid Heading Rule",
-        "body": "Display headings remain solid high-contrast foreground color; secondary muted words are reserved only for deliberate secondary sub-phrases.",
+        "body": "Display headings remain solid high-contrast foreground color; secondary muted words are reserved only for deliberate secondary sub-phrases (.fg-muted).",
         "section": "typography"
       },
       {
@@ -177,18 +207,22 @@
       }
     ],
     "dos": [
-      "Do precede major section headings with a monospace uppercase kicker.",
+      "Do keep section headings bare; use monospace uppercase labels (11px minimum) only for metadata, tags, lab codes below titles, and group counts.",
       "Do enclose hardware images and research specimen photography inside .corner-frame containers with L-shaped corner ticks.",
       "Do enforce sharp 0px radius on buttons, inputs, tags, and content cards.",
-      "Do use 1px hairlines (border-zinc-200 dark:border-white/10) for all spatial dividers and borders.",
-      "Do maintain strict monochrome zinc tones for all layout surfaces and typography."
+      "Do use .border-hairline 1px dividers for all spatial boundaries and .surface / .fg / .fg-muted / .fg-meta tokens for colors.",
+      "Do maintain >= 44x44px touch targets, .focus-ring indicators, and WCAG AA contrast across light and dark modes.",
+      "Do route dialogs through useDialog with native <dialog> and closedby=\"any\".",
+      "Do respect prefers-reduced-motion across CSS animations, scroll behavior, and carousels."
     ],
     "donts": [
       "Don't use purple, indigo, cyan, or rainbow gradient fills on buttons, backgrounds, or text.",
       "Don't introduce bubbly rounded pill buttons or high-radius cards.",
-      "Don't apply heavy diffuse drop shadows to resting cards.",
+      "Don't apply heavy diffuse drop shadows, glows, or filter: blur(...) entrance keyframes to cards, logos, or sections.",
+      "Don't use functional UI text below 11px or body prose/chips below 12px.",
+      "Don't gate touch controls behind non-touch sm: hover classes; gate hover-only reveal on @media (hover: hover) and (pointer: fine).",
       "Don't use color decoratively; reserve chromatic red exclusively for error conditions and alerts.",
-      "Don't omit dark mode support for any new component or view."
+      "Don't omit dark mode support or WCAG AA contrast verification for any new component or view."
     ]
   }
 }

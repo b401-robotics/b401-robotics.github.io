@@ -1,19 +1,20 @@
-import { translations } from "../contents/translations";
-import LogoLight from "../assets/logo/B401_transparent.png";
+import { aboutEN } from "../contents/AboutContent";
+import { navEN } from "../contents/NavContent";
+import LogoLight from "../assets/logo/B401_transparent.webp";
 
 export function AboutSection() {
-  const tAbout = translations.about;
-  const tNav = translations.nav;
+  const tAbout = aboutEN;
+  const tNav = navEN;
 
   return (
     <section id="about" className="section-padding flex flex-col">
       <div className="max-w-[85rem] w-full mx-auto animate-fade-in" style={{ animationDelay: "0.1s" }}>
-        <header className="mb-14 flex flex-col gap-4 border-b border-zinc-200 pb-10 md:flex-row md:items-end md:justify-between dark:border-white/10">
+        <header className="mb-14 flex flex-col gap-4 border-b border-hairline pb-10 md:flex-row md:items-end md:justify-between">
           <h2 className="section-heading max-w-2xl text-4xl md:text-6xl">
             {tAbout.heading}{" "}
             <span className="fg-muted">{tAbout.headingAccent}</span>
           </h2>
-          <p className="max-w-xl text-base leading-relaxed text-zinc-600 md:text-lg dark:text-zinc-300">
+          <p className="max-w-xl text-base leading-relaxed fg-muted md:text-lg">
             {tAbout.body}
           </p>
         </header>
@@ -29,7 +30,7 @@ export function AboutSection() {
               loading="lazy"
               decoding="async"
             />
-            <span className="font-display font-semibold text-zinc-900 dark:text-zinc-100 text-left text-xl md:text-2xl leading-tight whitespace-pre-line">
+            <span className="font-display font-semibold fg text-left text-xl md:text-2xl leading-tight whitespace-pre-line">
               {tNav.labName}
             </span>
           </div>

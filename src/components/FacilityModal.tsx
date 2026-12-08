@@ -18,18 +18,18 @@ export function FacilityModal({ facility, onClose }: FacilityModalProps) {
     <dialog
       ref={modalRef}
       aria-labelledby="facility-modal-title"
-      {...({ closedby: "any" } as any)}
-      className="m-auto w-full max-w-4xl max-h-[90vh] bg-white dark:bg-zinc-900 overflow-hidden flex flex-col border border-zinc-200 dark:border-white/10 shadow-2xl p-0 text-zinc-900 dark:text-zinc-100 animate-fade-in"
+      closedby="any"
+      className="m-auto w-full max-w-4xl max-h-[90vh] surface-raised overflow-hidden flex flex-col shadow-2xl p-0 fg animate-fade-in"
       style={{ animationDuration: "0.15s", animationDelay: "0s" }}
     >
       {/* Close Button */}
       <button
         type="button"
         onClick={onClose}
-        className="absolute top-4 right-4 z-10 w-11 h-11 flex items-center justify-center bg-black/20 hover:bg-black/30 text-white backdrop-blur-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        className="absolute top-4 right-4 z-10 w-11 h-11 flex items-center justify-center bg-zinc-900/80 hover:bg-zinc-900 text-white border border-white/20 backdrop-blur-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
         aria-label="Close dialog"
       >
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg aria-hidden="true" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
         </svg>
       </button>
@@ -47,7 +47,7 @@ export function FacilityModal({ facility, onClose }: FacilityModalProps) {
             decoding="async"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-zinc-400 dark:text-zinc-600 text-sm">
+          <div className="w-full h-full flex items-center justify-center fg-meta text-sm">
             No image
           </div>
         )}
@@ -58,7 +58,7 @@ export function FacilityModal({ facility, onClose }: FacilityModalProps) {
         <p className="kicker mb-2">
           {[facility.category, facility.room].filter(Boolean).join(" · ")}
         </p>
-        <h3 id="facility-modal-title" className="font-display font-bold text-xl md:text-2xl lg:text-3xl text-zinc-900 dark:text-zinc-100 leading-tight mb-4">
+        <h3 id="facility-modal-title" className="font-display font-bold text-xl md:text-2xl lg:text-3xl fg leading-tight mb-4">
           {facility.name}
         </h3>
         <p className="fg-muted text-sm md:text-base leading-relaxed">

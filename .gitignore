@@ -52,3 +52,8 @@ converted/
 .dev.vars*
 .wrangler/
 **/.wrangler/
+
+*.figcraft
+5. Smart*
+6. Rice*
+protel/

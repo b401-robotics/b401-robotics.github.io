@@ -12,20 +12,13 @@ This guide explains how to configure, run locally, and deploy the B401 Laborator
 2. Sign in with your Google account.
 3. Click **"Get API key"** and create a key (Free Tier).
 4. Save this key as `GEMINI_API_KEY`.
-   > The backend prioritizes Google Gemini models (`gemini-3.1-flash-lite` → `gemini-3-flash-preview` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite-preview`). If Gemini is unavailable or rate-limited, it automatically falls back to Relayer.
+   > The backend prioritizes Google Gemini models (`gemini-3.5-flash-lite` → `gemini-flash-lite-latest` → `gemini-3.6-flash` → `gemini-3.1-flash-lite`) within a shared 18-second deadline. If all Gemini models are unavailable or rate-limited, the worker falls back to **Cloudflare Workers AI** (binding `AI`) as a cross-provider fallback before returning a polite temporary-busy message. Workers AI requires no extra API key — the binding is declared in `wrangler.jsonc` under `"ai": { "binding": "AI" }`.
 
-### 1.2 Relayer API Key (Fallback Provider)
+### 1.2 Guardrails via Gemini Decision 1 (Included with `GEMINI_API_KEY`)
 
-1. Obtain your API key from [Relayer](https://relayer.id/).
-2. Save this key as `RELAYER_API_KEY`.
-   > Serves as the backup provider running `deepseek-v4.1-flash`.
+No additional API key is required. The worker screens every prompt through Google's **`gemini-decision-1`** — a non-generative closed-set classifier (0 output tokens) — using the same `GEMINI_API_KEY` already configured for generation. Three `noul` questions are evaluated in one call: `is_injection`, `is_related`, and `is_polite`.
 
-### 1.3 TypeSafe AI Jev Guardrail API Key (Optional)
-
-1. Visit [TypeSafe AI](https://typesafe.ai/).
-2. Obtain a free API key for the **Jev System One** screening service.
-3. Save this key as `TYPESAFE_API_KEY`.
-   > _Note:_ If omitted, the worker automatically runs built-in local heuristic regex filters for prompt injection and abuse prevention.
+   > _Note:_ If `GEMINI_API_KEY` is omitted, the worker falls back to the built-in local heuristic regex filters only. Free-tier limits for `gemini-decision-1`: **200 RPM / 50,000 TPM / 10,000 RPD** — roughly 20× the previous TypeSafe Jev quota.
 
 ---
 
@@ -62,9 +55,7 @@ bun install
 Create a file named `services/chatbot-worker/.dev.vars` (this file is ignored by git):
 
 ```env
-RELAYER_API_KEY=your_relayer_api_key_here
 GEMINI_API_KEY=your_actual_gemini_api_key_here
-TYPESAFE_API_KEY=your_optional_typesafe_key_here
 ```
 
 ### 3.3 Start the Worker Local Server
@@ -88,7 +79,7 @@ Expected JSON response:
 ```json
 {
   "answer": "B401 Laboratory focuses on Autonomous Systems & Robotics, Embedded Systems & IoT, and Intelligent Systems...",
-  "model": "gpt-5.6-luna",
+  "model": "gemini-3.5-flash-lite",
   "sources": [
     {
       "id": "research-areas",
@@ -121,13 +112,9 @@ Store your API keys encrypted in Cloudflare's secret manager:
 
 ```bash
 bunx wrangler secret put GEMINI_API_KEY
-# (Primary) Paste your Gemini API key when prompted
-
-bunx wrangler secret put RELAYER_API_KEY
-# (Fallback) Paste your Relayer API key when prompted
-
-bunx wrangler secret put TYPESAFE_API_KEY
-# (Optional) Paste your TypeSafe key when prompted
+# Paste your Gemini API key when prompted.
+# This single key powers both gemini-3.x generation
+# and the gemini-decision-1 guardrail classifier.
 ```
 
 ### 4.3 Deploy
@@ -190,12 +177,42 @@ User Question (Max 500 chars)
   ▼
 [Cloudflare Worker] (services/chatbot-worker)
   │
-  ├─► 1. Guardrails Check: TypeSafe Jev API + Regex injection screen
-  │      (Rejects malicious prompts or prompts > 500 chars)
+  ├─► 0. Rate Limiter: 15 requests / 60s per IP (CHAT_RATE_LIMITER binding)
   │
-  ├─► 2. Offline Vector Search: Cosine similarity in-memory (< 1ms)
-  │      (Picks top 3 relevant chunks from knowledge.json)
+  ├─► 1. Guardrails Check: Local regex screen + Gemini Decision 1
+  │      (`gemini-decision-1`: is_injection, is_related, is_polite)
+  │      (Rejects malicious or off-topic prompts, and prompts > 500 chars)
   │
-  └─► 3. Google AI Studio: Free Gemini API
-         (Multi-model fallback: 3.5-flash-lite -> 3.1-flash-lite -> 2.5-flash-lite)
+  ├─► 2. Hybrid Retrieval + Rerank  (RERANK_MODE, default `rrf`)
+  │      Retrieve RERANK_CANDIDATES (default 20) candidates via:
+  │        - Primary:  Gemini embedding (gemini-embedding-2) + in-memory flat cosine scan
+  │        - Fallback: TF-IDF keyword search + bilingual aliases + typo tolerance
+  │      Then rerank down to top-6 via:
+  │        - `rrf`  : Reciprocal Rank Fusion (default)
+  │        - `llm`  : LLM-based rerank via Gemini (rerank.ts → llmRerank)
+  │        - `off`  : skip rerank (legacy single-method path, top-6)
+  │
+  └─► 3. LLM Generation (cross-provider fallback, 18s shared deadline)
+         Primary:  Google Gemini model waterfall
+                   3.5-flash-lite -> flash-lite-latest -> 3.6-flash -> 3.1-flash-lite
+         Fallback: Cloudflare Workers AI (`AI` binding) via askWorkersAI
+                   Model waterfall: @cf/meta/llama-3.1-8b-instruct -> @cf/qwen/qwen1.5-14b-chat-awq
+                   (8s per model, shares the same 18s deadline)
+         Last:     Static temporary-busy notice (model: "service-fallback")
+
+### 6.1 Endpoints
+
+| Method | Path | Description |
+| :--- | :--- | :--- |
+| `GET` | `/` | Service info (`{service, status}`) |
+| `GET` | `/health` | Health probe (`{"status":"ok"}`) |
+| `POST` | `/api/chat` | Main chatbot endpoint (JSON `{prompt}`) |
+
+### 6.2 Access Control & Limits
+
+- **Rerank tunables (from `wrangler.jsonc`):** `RERANK_MODE` accepts `rrf` (default), `llm`, or `off`. `RERANK_CANDIDATES` (default `20`) is clamped to the range 6–50 by `index.ts:123-126`. `llm` mode uses `rerank.ts → llmRerank` with a 6 s per-request timeout and automatically falls back to `rrfRerank` on any failure.
+- **Workers AI fallback:** implemented in `workersAI.ts` with model waterfall `@cf/meta/llama-3.1-8b-instruct` → `@cf/qwen/qwen1.5-14b-chat-awq`, 8 s per model, sharing the same 18 s deadline as Gemini.
+- **CORS allowlist:** only `https://b401-robotics.github.io` plus `localhost` / `127.0.0.1` origins are permitted (see `index.ts`).
+- **Rate limiting:** the `CHAT_RATE_LIMITER` binding in `wrangler.jsonc` limits each IP to **15 requests per 60 seconds**; excess requests receive HTTP `429`.
+- **Prompt size:** prompts longer than `MAX_PROMPT_LENGTH` (default `500`, set in `wrangler.jsonc` `vars`) are rejected with HTTP `400`.
 ```

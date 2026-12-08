@@ -1,9 +1,29 @@
 import type { KnowledgeChunk } from "./vectorSearch";
 
 const MODEL_CANDIDATES = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.6-flash",
   "gemini-3.1-flash-lite",
-  "gemini-3-flash-preview",
 ];
+
+// Per-isolate round-robin cursor for the Gemini pool.
+// Each incoming request starts the model waterfall from the *next* model in
+// the rotation, so under healthy conditions traffic alternates across the
+// pool (request 1 → model[0], request 2 → model[1], …, wrap-around) and the
+// per-model Gemini quotas are spread evenly. On failure the loop still
+// waterfall-falls through the remaining models for resilience — so the
+// rotation only decides *who goes first*, not who goes exclusively.
+let geminiRoundRobinCursor = 0;
+
+function rotatedModelOrder(): string[] {
+  const n = MODEL_CANDIDATES.length;
+  const start = geminiRoundRobinCursor % n;
+  geminiRoundRobinCursor = (geminiRoundRobinCursor + 1) % n;
+  return [
+    ...MODEL_CANDIDATES.slice(start),
+    ...MODEL_CANDIDATES.slice(0, start),
+  ];
+}
 
 export const SYSTEM_INSTRUCTION = `You are the virtual AI assistant for the B401 Robotics & Intelligent Systems Laboratory (Laboratorium Robotika dan Sistem Cerdas), Department of Computer Engineering, Institut Teknologi Sepuluh Nopember (ITS), Surabaya.
 
@@ -33,7 +53,7 @@ export async function askGemini(
 
   const userContent = `Lab Documentation Context:\n${contextText}\n\nUser Question:\n${prompt}`;
 
-  for (const model of MODEL_CANDIDATES) {
+  for (const model of rotatedModelOrder()) {
     const remaining = deadlineMs !== undefined ? deadlineMs - Date.now() : 10000;
     if (remaining <= 500) break;
 
@@ -59,6 +79,13 @@ export async function askGemini(
           generationConfig: {
             temperature: 0.3,
             maxOutputTokens: 800,
+            // Disable extended reasoning for fast, low-latency answers.
+            // Gemini 3.x exposes `thinkingLevel` ("minimal" = no/minimal
+            // thinking). Without this, Flash-class models default to
+            // thinking on, adding multi-second latency per answer.
+            thinkingConfig: {
+              thinkingLevel: "minimal",
+            },
           },
         }),
       });
@@ -69,10 +96,20 @@ export async function askGemini(
         continue;
       }
 
-      if (res.status === 400 || res.status === 401 || res.status === 403) {
+      if (res.status === 401 || res.status === 403) {
+        // Auth issues apply to every model — no point retrying the rest.
         const errBody = (await res.text().catch(() => "")).slice(0, 300);
         console.warn(`Gemini ${model} non-retryable HTTP ${res.status}: ${errBody}`);
         break;
+      }
+
+      if (res.status === 400) {
+        // Request-specific error (e.g. this model doesn't accept the
+        // chosen thinkingConfig). Skip to the next model instead of
+        // aborting the whole waterfall.
+        const errBody = (await res.text().catch(() => "")).slice(0, 300);
+        console.warn(`Gemini ${model} HTTP 400 (retrying next model): ${errBody}`);
+        continue;
       }
 
       if (!res.ok) {
@@ -84,12 +121,15 @@ export async function askGemini(
       const data = (await res.json()) as {
         candidates?: Array<{
           content?: {
-            parts?: Array<{ text?: string }>;
+            parts?: Array<{ text?: string; thought?: boolean }>;
           };
         }>;
       };
 
-      const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      const text = data.candidates?.[0]?.content?.parts
+        ?.filter((p) => !p.thought && p.text)
+        .map((p) => p.text)
+        .join("");
       if (text) {
         return { answer: text.trim(), modelUsed: model };
       }
@@ -98,6 +138,6 @@ export async function askGemini(
     }
   }
 
-  console.warn("All Gemini models failed or timed out, falling back to Relayer.");
+  console.warn("All Gemini models failed or timed out.");
   return null;
 }

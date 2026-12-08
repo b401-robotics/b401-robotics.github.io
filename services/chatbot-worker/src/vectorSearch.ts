@@ -340,3 +340,106 @@ export async function searchRelevantChunks(
 
   return searchKeywordChunks(query, topK);
 }
+
+// ============================================================
+// Reranking support: return candidates with per-method ranks
+// ============================================================
+
+export interface RankedCandidate {
+  chunk: KnowledgeChunk;
+  embeddingRank: number; // 1-based, 0 if not ranked by embedding
+  keywordRank: number;   // 1-based, 0 if not ranked by keyword
+}
+
+async function searchEmbeddingChunks(
+  query: string,
+  topK: number,
+  apiKey: string,
+  model: string
+): Promise<KnowledgeChunk[] | null> {
+  const queryVec = await fetchQueryEmbedding(query, apiKey, model);
+  if (!queryVec) return null;
+
+  const scored: Array<{ chunk: KnowledgeChunk; score: number }> = [];
+  for (const chunk of kb.chunks) {
+    if (chunk.embedding && chunk.embedding.length === queryVec.length) {
+      let dot = 0;
+      for (let i = 0; i < queryVec.length; i++) {
+        dot += queryVec[i]! * chunk.embedding[i]!;
+      }
+      if (dot > 0) scored.push({ chunk, score: dot });
+    }
+  }
+  if (scored.length === 0) return null;
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, topK).map((s) => s.chunk);
+}
+
+/**
+ * Retrieves a wide candidate pool using BOTH embedding and keyword scoring
+ * (without falling back to each other). Each candidate carries the rank it
+ * achieved under each method so a downstream reranker (e.g. RRF) can fuse
+ * them.
+ */
+export async function retrieveCandidates(
+  query: string,
+  limit: number = 20,
+  geminiApiKey?: string
+): Promise<RankedCandidate[]> {
+  const trimmedKey = geminiApiKey?.trim();
+  const hasEmbeddings = kb.chunks.some(
+    (c) => Array.isArray(c.embedding) && c.embedding.length > 0
+  );
+  const embeddingModel = kb.embeddingModel || "gemini-embedding-2";
+
+  let embeddingList: KnowledgeChunk[] | null = null;
+  if (trimmedKey && hasEmbeddings) {
+    try {
+      embeddingList = await searchEmbeddingChunks(
+        query,
+        limit,
+        trimmedKey,
+        embeddingModel
+      );
+    } catch (err) {
+      console.warn("Embedding candidate retrieval failed:", err);
+    }
+  }
+
+  const keywordList = searchKeywordChunks(query, limit);
+
+  const embRank = new Map<string, number>();
+  const kwRank = new Map<string, number>();
+  if (embeddingList) {
+    embeddingList.forEach((c, i) => embRank.set(c.id, i + 1));
+  }
+  keywordList.forEach((c, i) => kwRank.set(c.id, i + 1));
+
+  const chunkById = new Map<string, KnowledgeChunk>();
+  for (const c of kb.chunks) chunkById.set(c.id, c);
+
+  const ids = new Set<string>([...embRank.keys(), ...kwRank.keys()]);
+  const candidates: RankedCandidate[] = [];
+  for (const id of ids) {
+    const chunk = chunkById.get(id);
+    if (!chunk) continue;
+    candidates.push({
+      chunk,
+      embeddingRank: embRank.get(id) ?? 0,
+      keywordRank: kwRank.get(id) ?? 0,
+    });
+  }
+
+  // Order the candidate pool by best single-method rank, preferring items
+  // that both methods agree on.
+  candidates.sort((a, b) => {
+    const aBest = a.embeddingRank > 0 ? a.embeddingRank : a.keywordRank;
+    const bBest = b.embeddingRank > 0 ? b.embeddingRank : b.keywordRank;
+    if (aBest !== bBest) return aBest - bBest;
+    const aBoth = a.embeddingRank > 0 && a.keywordRank > 0 ? 1 : 0;
+    const bBoth = b.embeddingRank > 0 && b.keywordRank > 0 ? 1 : 0;
+    return bBoth - aBoth;
+  });
+
+  return candidates.slice(0, limit);
+}

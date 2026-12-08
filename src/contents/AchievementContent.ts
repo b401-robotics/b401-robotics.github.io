@@ -13,7 +13,7 @@ export const achievementsEN = {
   body: "Competition results, awards, and recognitions earned by student members across national and international robotics competitions.",
   items: [
     {
-      title: "3rd Place — RoboCup 2026 (Middle Size League)",
+      title: "3rd Place: RoboCup 2026 (Middle Size League)",
       year: "2026",
       image:
         _3msgkop37tcjroklsizluiv163lpvquvhp6ceZy9sgxcpxk1phz67x7xnjswPvvmqfaeheaufcjila6dyclhnsrwzxicgwnjfgy7zaihlhtu5qxyvrq6bebmostabnbnq7xxzaz7vmLcvfuosxobgbuhmjk1minx1ucs1mhmcmzi9lipuddg0skfkuyheImage,
@@ -26,7 +26,7 @@ export const achievementsEN = {
         "Earned 3rd place in Robot Soccer – Middle Size League at RoboCup Incheon 2026, South Korea, as members of IRIS ITS. The team competed with autonomous soccer robots combining computer vision, motion planning, and real-time decision-making.",
     },
     {
-      title: "Best Rookie Team — Australian Rover Challenge",
+      title: "Best Rookie Team: Australian Rover Challenge",
       year: "2026",
       image:
         unpr71J3ljxblp76qhIxqyxuhmkvt8j1kpkTutawu6jYdwqar7c1eegdtlpgjvcbaba0ss0bmgp8tvbeizoqls84sctejrxverfgbf8Abmknxhbyer2df3fxcnmewjrIfwksezEy4rj75x8wsvghkdg89ttrk5eeiyvidzjpxteohnxagd22v87hImage,
@@ -35,7 +35,7 @@ export const achievementsEN = {
         "RIVAL ITS earned the Best Rookie Team award and finished 6th among 18 international teams at the Australian Rover Challenge 2026. Its AEROVAL semi-autonomous rover competed in simulated lunar exploration missions involving resource exploration, excavation, construction, and autonomous mapping.",
     },
     {
-      title: "1st Place — FIRA RoboWorld Cup",
+      title: "1st Place: FIRA RoboWorld Cup",
       year: "2025",
       image:
         timRobotikaItsYangBerlagaDanSuksesMeraih16PenghargaanJuaraDiAjangFiraRoboworldCup2025DiKoreaSelatanImage,
@@ -48,7 +48,7 @@ export const achievementsEN = {
         "Achieved 1st place in the All-Round Autonomous Cars Physical Pro category at the FIRA RoboWorld Cup 2025 in South Korea as a member of IRIS ITS. The team also secured 1st place in the Race category and 2nd place in the Urban category. Navis, a Computer Engineering student, contributed to the team's autonomous robotics development through IRIS's programming division.",
     },
     {
-      title: "2nd Place — KRTI (Vertical Take-Off and Landing)",
+      title: "2nd Place: KRTI (Vertical Take-Off and Landing)",
       year: "2025",
       image:
         ohrbxdx7jll0ka7xavsB3qczlqo7z7q4gbzgcmsmz6vnpohnj3u8cifnjbm8qokwfd2srrz0k8gasz749u6urmdaznqu9qaq4wxa2nvc2gcutx2hwa9yzib1fgxu8thvd38tncyetdebxrxze83jeuo5sfrgr1fqvv6vccdgnclx12sch1fp9e0w0596xcImage,
@@ -61,7 +61,7 @@ export const achievementsEN = {
         "Achieved 2nd place nationally in the Vertical Take-Off and Landing division of KRTI 2025 as members of Bayucaraka ITS. The team developed Soeroku v2, featuring precision navigation and autonomous payload-handling capabilities.",
     },
     {
-      title: "3rd Place — KRTI (Long Endurance Low Altitude)",
+      title: "3rd Place: KRTI (Long Endurance Low Altitude)",
       year: "2025",
       image:
         ohrbxdx7jll0ka7xavsB3qczlqo7z7q4gbzgcmsmz6vnpohnj3u8cifnjbm8qokwfd2srrz0k8gasz749u6urmdaznqu9qaq4wxa2nvc2gcutx2hwa9yzib1fgxu8thvd38tncyetdebxrxze83jeuo5sfrgr1fqvv6vccdgnclx12sch1fp9e0w0596xcImage,
@@ -70,7 +70,7 @@ export const achievementsEN = {
         "Earned 3rd place nationally in the Long Endurance Low Altitude division of KRTI 2025 with Bayucaraka ITS. The team's ABABEEL aircraft was designed for long-range flight, payload delivery, and automated hotspot detection.",
     },
     {
-      title: "1st Place — Kontes Robot Indonesia (KRSTI)",
+      title: "1st Place: Kontes Robot Indonesia (KRSTI)",
       year: "2024",
       image:
         c2grsed4Toqrbx9v4enioifkxf9tvhucO2qeyyj5ickxprmvge3yiaamlq8fzowpa8iwu3t537cmvdafnfop55kgwithcx7uxgwyeljav0qocxgzblhcor2t7aaksrluthhczvea94bu5wpdjava5M8seim40hdsrpjprixsm379s2syddnne5jelxImage,
@@ -83,7 +83,7 @@ export const achievementsEN = {
         "Won 1st place at the national Kontes Robot Seni Tari Indonesia competition as a core member of Vi-Rose ITS. The team also secured 1st place in the regional qualification round through the development of a humanoid robot capable of performing traditional Indonesian dance movements.",
     },
     {
-      title: "1st Place — Kontes Robot Tematik Indonesia (KRTMI)",
+      title: "1st Place: Kontes Robot Tematik Indonesia (KRTMI)",
       year: "2024",
       image: wildanImage,
       members: ["Moh. Wildan Risqi Maulidi"],
@@ -91,7 +91,7 @@ export const achievementsEN = {
         "Won 1st place nationally in the Kontes Robot Tematik Indonesia (KRTMI) at Kontes Robot Indonesia 2024 as members of RIVAL ITS. The team competed in a waste-sorting challenge using two remotely controlled robots, contributing to ITS's overall championship achievement at the national robotics competition.",
     },
     {
-      title: "Grand Champion & 2nd Place — International RoboBoat Competition",
+      title: "Grand Champion & 2nd Place: International RoboBoat Competition",
       year: "2023",
       image:
         _4vx4ln1gms5hg97aocimmicprqwBldy5sib5gTs9q79cig2sdsyu5vqzdlw1pn6wx8tdpefpbfOo3cnd6dsyk0hbhlmmrcqqfexzwxvhykq31mrwtbv6fj39G38rrrwciuajwncf7efzmebhohkMx9egapg1r7bt6zq1sudEbag5lxOf9tt9qkuxImage,

@@ -140,7 +140,7 @@ const result = await Bun.build({
   minify: true,
   splitting: true,
   target: "browser",
-  sourcemap: "linked",
+  sourcemap: "none",
   // Root-absolute asset URLs. Without this Bun emits relative "./foo.webp"
   // paths, which the browser resolves against the current route (e.g. /en/)
   // and 404s. See oven-sh/bun#22690 and #18809.

@@ -16,5 +16,7 @@ export const membersEN = {
   modalExperienceLabel: "Experience",
   modalAchievementsLabel: "Achievements",
   modalContactLabel: "Contact",
+  modalPublicationsLabel: "Publications",
+  modalPublicationsCta: "Open Publication Profile",
   viewAll: "View All People",
 } as const;

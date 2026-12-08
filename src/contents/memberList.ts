@@ -38,6 +38,8 @@ export interface I_lecturers {
   education?: readonly string[];
   expertise?: string;
   image?: string;
+  /** Link to the lecturer's indexed publication profile (Scholar / Garuda). */
+  publicationsUrl?: string;
 }
 
 export const lecturers: Array<I_lecturers> = [
@@ -53,6 +55,8 @@ export const lecturers: Array<I_lecturers> = [
       "Digital Circuits, Telematics, Computer System Architecture, IoT, Image Processing, LoRa.",
     image:
       "https://www.its.ac.id/komputer/wp-content/uploads/sites/28/2026/02/Pak-Zaini.jpg",
+    publicationsUrl:
+      "https://scholar.its.ac.id/en/persons/ahmad-zaini/",
   },
   {
     name: "Muhtadin, S.T., M.T.",
@@ -66,6 +70,8 @@ export const lecturers: Array<I_lecturers> = [
       "Augmented Reality, Robotics (Service Robots, Object Following, Path Planning, YOLO), IoT, Smart Home, Wireless Sensor Networks.",
     image:
       "https://www.its.ac.id/komputer/wp-content/uploads/sites/28/2026/02/Muhtadin-S.T.-M.T.Hany_.png",
+    publicationsUrl:
+      "https://scholar.its.ac.id/en/persons/muhtadin/",
   },
   {
     name: "Eko Pramunanto, S.T., M.T.",
@@ -79,6 +85,8 @@ export const lecturers: Array<I_lecturers> = [
       "Basic Computer Programming, Embedded Systems, Numerical Methods, Digital Circuits, LoRaWAN, Android Apps, Pattern Recognition.",
     image:
       "https://www.its.ac.id/komputer/wp-content/uploads/sites/28/2026/02/Pak-Eko-Pram.jpg",
+    publicationsUrl:
+      "https://scholar.its.ac.id/en/persons/eko-pramunanto/",
   },
   {
     name: "Ir. Hany Boedinugroho, M.T.",
@@ -92,6 +100,8 @@ export const lecturers: Array<I_lecturers> = [
       "Microprocessor Systems and Microcontrollers, Computer System Architecture and Organization, Numerical Methods, Embedded Systems, Digital Circuits.",
     image:
       "https://www.its.ac.id/komputer/wp-content/uploads/sites/28/2026/02/Pak-Hany.jpg",
+    publicationsUrl:
+      "https://garuda.kemdiktisaintek.go.id/author/view/7621988",
   },
   {
     name: "Prof. Dr. Ir. Mauridhi Hery Purnomo, M.Eng.",
@@ -106,6 +116,8 @@ export const lecturers: Array<I_lecturers> = [
       "Machine Learning, Ubiquitous Computing, Soft Computing, Deep Learning, Genetic Algorithms, Utility-Based AI, Optimization.",
     image:
       "https://www.its.ac.id/komputer/wp-content/uploads/sites/28/2026/02/Prof-Hery.jpg",
+    publicationsUrl:
+      "https://scholar.its.ac.id/en/persons/mauridhi-hery-purnomo/",
   },
   {
     name: "Atar Fuady Babgei, S.T., M.Sc.",
@@ -119,6 +131,8 @@ export const lecturers: Array<I_lecturers> = [
       "Aircraft Systems Design, Avionics, Autonomous Vehicles (Self-driving car navigation, Multi-agent systems), Blimp development, Smart Medical Instrumentation.",
     image:
       "https://www.its.ac.id/komputer/wp-content/uploads/sites/28/2026/02/Atar-Fuady-Babgei-S.T.-M.Sc_.jpg",
+    publicationsUrl:
+      "https://scholar.its.ac.id/en/persons/atar-fuady-babgei/",
   },
 ];
 

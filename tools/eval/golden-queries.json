@@ -1,0 +1,52 @@
+[
+  {
+    "id": "about-lab",
+    "query": "Apa itu Laboratorium B401?",
+    "relevantKeywords": ["About B401", "about-lab"]
+  },
+  {
+    "id": "fasilitas-901",
+    "query": "Fasilitas dan alat apa saja di Lab TW2-901?",
+    "relevantKeywords": ["TW2-901", "901"]
+  },
+  {
+    "id": "ruangan-lab",
+    "query": "Ruangan apa saja yang dimiliki lab B401?",
+    "relevantKeywords": ["Rooms", "rooms-overview"]
+  },
+  {
+    "id": "dosen",
+    "query": "Siapa dosen dan pembimbing di lab B401?",
+    "relevantKeywords": ["dosen", "lecturer", "people-overview"]
+  },
+  {
+    "id": "asisten-lab",
+    "query": "Siapa saja asisten laboratorium B401?",
+    "relevantKeywords": ["asisten", "assistant", "people-overview"]
+  },
+  {
+    "id": "praktikum",
+    "query": "Praktikum apa saja yang ada di lab B401?",
+    "relevantKeywords": ["praktikum", "practicum"]
+  },
+  {
+    "id": "penelitian",
+    "query": "Apa saja bidang penelitian lab B401?",
+    "relevantKeywords": ["research", "penelitian", "riset"]
+  },
+  {
+    "id": "skripsi-slam",
+    "query": "Skripsi tentang SLAM atau localization?",
+    "relevantKeywords": ["SLAM", "localization"]
+  },
+  {
+    "id": "robot-mobile",
+    "query": "Proyek robot mobile apa saja yang pernah dibuat?",
+    "relevantKeywords": ["mobile robot", "robot"]
+  },
+  {
+    "id": "prestasi",
+    "query": "Prestasi dan juara kompetisi robotika yang pernah diraih?",
+    "relevantKeywords": ["achievement", "juara", "prestasi", "kompetisi"]
+  }
+]

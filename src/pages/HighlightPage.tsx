@@ -1,11 +1,20 @@
+import { lazy, Suspense } from "react";
 import { HighlightHero } from "../components/HighlightHero";
-import { AchievementSection } from "../components/AchievementSection";
+import { SectionSkeleton } from "../components/SectionSkeleton";
+
+const AchievementSection = lazy(() =>
+  import("../components/AchievementSection").then((m) => ({
+    default: m.AchievementSection,
+  }))
+);
 
 export function HighlightPage() {
   return (
     <>
       <HighlightHero />
-      <AchievementSection />
+      <Suspense fallback={<SectionSkeleton />}>
+        <AchievementSection />
+      </Suspense>
     </>
   );
 }

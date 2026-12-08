@@ -1,16 +1,22 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { validateWithJevGuardrails } from "./guardrails";
-import { searchRelevantChunks } from "./vectorSearch";
-import { askRelayer } from "./relayer";
+import { validateWithGeminiGuardrails } from "./guardrails";
+import {
+  searchRelevantChunks,
+  retrieveCandidates,
+  type KnowledgeChunk,
+} from "./vectorSearch";
+import { rrfRerank, llmRerank } from "./rerank";
 import { askGemini } from "./gemini";
+import { askWorkersAI, type WorkersAIBinding } from "./workersAI";
 
 type Bindings = {
-  RELAYER_API_KEY?: string;
   GEMINI_API_KEY?: string;
-  TYPESAFE_API_KEY?: string;
   MAX_PROMPT_LENGTH?: string;
   CHAT_RATE_LIMITER?: RateLimit;
+  RERANK_MODE?: string;
+  RERANK_CANDIDATES?: string;
+  AI?: WorkersAIBinding;
 };
 
 const app = new Hono<{ Bindings: Bindings }>();
@@ -58,6 +64,12 @@ app.post("/api/chat", async (c) => {
         c.req.header("X-Forwarded-For")?.split(",")[0]?.trim() ||
         "unknown";
       const { success } = await c.env.CHAT_RATE_LIMITER.limit({ key: ip });
+      console.log("RL_DEBUG", {
+        success,
+        ip,
+        colo: c.req.raw.cf?.colo,
+        ray: c.req.header("CF-Ray"),
+      });
       if (!success) {
         return c.json(
           { error: "Too many requests. Please wait a minute and try again." },
@@ -89,7 +101,7 @@ app.post("/api/chat", async (c) => {
     }
 
     // 1. Guardrail inspection (TypeSafe Jev + Local heuristics)
-    const guardrail = await validateWithJevGuardrails(prompt, c.env?.TYPESAFE_API_KEY, maxLen);
+    const guardrail = await validateWithGeminiGuardrails(prompt, c.env?.GEMINI_API_KEY, maxLen);
     if (!guardrail.passed) {
       if (guardrail.unavailable) {
         return c.json(
@@ -105,15 +117,43 @@ app.post("/api/chat", async (c) => {
       });
     }
 
-    // 2. In-Worker Vector Similarity Search (Gemini Embedding with offline fallback)
-    const relevantChunks = await searchRelevantChunks(prompt, 6, c.env?.GEMINI_API_KEY);
-
-    // 3. Multi-Provider Generation (Gemini prioritized, Relayer fallback) under shared deadline
+    // 2. Retrieval + Reranking
+    const rerankMode = (c.env?.RERANK_MODE || "rrf").toLowerCase();
+    const candidateCount = Math.max(
+      6,
+      Math.min(50, Number(c.env?.RERANK_CANDIDATES) || 20)
+    );
     const deadlineMs = Date.now() + 18000;
+
+    let relevantChunks: KnowledgeChunk[];
+    if (rerankMode === "off") {
+      // Legacy path: single-method retrieval (embedding if available, else keyword)
+      relevantChunks = await searchRelevantChunks(prompt, 6, c.env?.GEMINI_API_KEY);
+    } else {
+      const candidates = await retrieveCandidates(
+        prompt,
+        candidateCount,
+        c.env?.GEMINI_API_KEY
+      );
+      if (rerankMode === "llm") {
+        relevantChunks = await llmRerank(
+          prompt,
+          candidates,
+          6,
+          c.env?.GEMINI_API_KEY,
+          deadlineMs
+        );
+      } else {
+        relevantChunks = rrfRerank(candidates, 6);
+      }
+    }
+
+    // 3. Generation under shared deadline: Gemini waterfall first, then
+    // Workers AI as a cross-provider fallback, then a static notice.
     let result = await askGemini(prompt, relevantChunks, c.env?.GEMINI_API_KEY, deadlineMs);
 
     if (!result) {
-      result = await askRelayer(prompt, relevantChunks, c.env?.RELAYER_API_KEY, deadlineMs);
+      result = await askWorkersAI(prompt, relevantChunks, c.env?.AI, deadlineMs);
     }
 
     if (!result) {

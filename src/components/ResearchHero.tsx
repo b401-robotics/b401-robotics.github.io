@@ -1,7 +1,7 @@
-import { translations } from "../contents/translations";
+import { researchEN } from "../contents/ResearchContent";
 
 export function ResearchHero() {
-  const t = translations.research;
+  const t = researchEN;
 
   return (
     <section
@@ -19,7 +19,7 @@ export function ResearchHero() {
               <span className="fg-muted">{t.headingAccent}</span>
             </h1>
           </div>
-          <p className="max-w-xl text-base leading-relaxed text-zinc-600 md:text-lg dark:text-zinc-300">
+          <p className="max-w-xl text-base leading-relaxed fg-muted md:text-lg">
             {t.body}
           </p>
         </header>
