@@ -164,19 +164,33 @@ export async function* askWorkersAIStream(
       const decoder = new TextDecoder();
       let buffer = "";
       let sawAnyToken = false;
+      let rawBytes = 0;
+      let rawSample = "";
 
       try {
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
-          buffer += decoder.decode(value, { stream: true });
+          const chunk = decoder.decode(value, { stream: true });
+          rawBytes += chunk.length;
+          if (rawSample.length < 500) {
+            rawSample += chunk.slice(0, 500 - rawSample.length);
+          }
+          buffer += chunk;
 
-          let nlIdx: number;
-          while ((nlIdx = buffer.indexOf("\n\n")) !== -1) {
-            const block = buffer.slice(0, nlIdx);
-            buffer = buffer.slice(nlIdx + 2);
+          // Accept both LF and CRLF SSE separators (same rationale as
+          // the Gemini parser — some upstreams emit CRLF).
+          while (true) {
+            const crlfIdx = buffer.indexOf("\r\n\r\n");
+            const lfIdx = buffer.indexOf("\n\n");
+            if (crlfIdx === -1 && lfIdx === -1) break;
+            const useCrlf = crlfIdx !== -1 && (lfIdx === -1 || crlfIdx < lfIdx);
+            const sepIdx = useCrlf ? crlfIdx : lfIdx;
+            const sepLen = useCrlf ? 4 : 2;
+            const block = buffer.slice(0, sepIdx);
+            buffer = buffer.slice(sepIdx + sepLen);
 
-            for (const line of block.split("\n")) {
+            for (const line of block.split(/\r?\n/)) {
               if (!line.startsWith("data:")) continue;
               const payload = line.slice(5).trim();
               if (!payload) continue;
@@ -208,6 +222,10 @@ export async function* askWorkersAIStream(
         yield { done: true, model };
         return;
       }
+      const snippet = rawSample.slice(0, 300).replace(/\s+/g, " ");
+      console.warn(
+        `Workers AI stream ${model}: 0 tokens after ${rawBytes} bytes. Sample: ${snippet}`
+      );
       lastError = `Empty stream on ${model}`;
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);

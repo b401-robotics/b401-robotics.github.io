@@ -227,7 +227,41 @@ app.post("/api/chat", async (c) => {
             }
           }
 
-          // Phase 3: Give up.
+          // Phase 3: Buffered safety net — if both streaming providers
+          // produced zero tokens, fall back to the non-streaming path and
+          // emit the entire answer as a single delta. This guarantees SSE
+          // callers always get an answer while the buffered path still
+          // works, even if an upstream changes its stream wire format.
+          if (!committed) {
+            const buffered =
+              (await askGemini(
+                prompt,
+                relevantChunks,
+                c.env?.GEMINI_API_KEY,
+                deadlineMs
+              )) ||
+              (await askWorkersAI(
+                prompt,
+                relevantChunks,
+                c.env?.AI,
+                deadlineMs
+              ));
+            if (buffered) {
+              committed = true;
+              modelUsed = buffered.modelUsed;
+              await stream.writeSSE({
+                event: "delta",
+                data: JSON.stringify({ text: buffered.answer }),
+              });
+              await stream.writeSSE({
+                event: "done",
+                data: JSON.stringify({ model: modelUsed }),
+              });
+              return;
+            }
+          }
+
+          // Phase 4: Give up.
           if (committed) {
             await stream.writeSSE({
               event: "done",
