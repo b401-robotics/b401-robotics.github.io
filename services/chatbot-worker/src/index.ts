@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import { streamSSE } from "hono/streaming";
 import { validateWithGeminiGuardrails } from "./guardrails";
 import {
   searchRelevantChunks,
@@ -7,8 +8,8 @@ import {
   type KnowledgeChunk,
 } from "./vectorSearch";
 import { rrfRerank, llmRerank } from "./rerank";
-import { askGemini } from "./gemini";
-import { askWorkersAI, type WorkersAIBinding } from "./workersAI";
+import { askGemini, askGeminiStream } from "./gemini";
+import { askWorkersAI, askWorkersAIStream, type WorkersAIBinding } from "./workersAI";
 
 type Bindings = {
   GEMINI_API_KEY?: string;
@@ -148,8 +149,116 @@ app.post("/api/chat", async (c) => {
       }
     }
 
-    // 3. Generation under shared deadline: Gemini waterfall first, then
-    // Workers AI as a cross-provider fallback, then a static notice.
+    const sourcesPayload = relevantChunks.map((chunk) => ({
+      id: chunk.id,
+      title: chunk.title,
+      category: chunk.category,
+    }));
+
+    // 3a. Streaming path — SSE (opt-in via ?stream=1 or Accept: text/event-stream).
+    const wantsStream =
+      c.req.query("stream") === "1" ||
+      (c.req.header("Accept") || "").includes("text/event-stream");
+
+    if (wantsStream) {
+      c.header("Cache-Control", "no-cache, no-transform");
+      c.header("X-Accel-Buffering", "no");
+
+      return streamSSE(c, async (stream) => {
+        let modelUsed = "unknown";
+        let committed = false;
+
+        try {
+          await stream.writeSSE({
+            event: "meta",
+            data: JSON.stringify({ sources: sourcesPayload }),
+          });
+
+          // Phase 1: Gemini streaming (round-robin model rotation preserved).
+          for await (const chunk of askGeminiStream(
+            prompt,
+            relevantChunks,
+            c.env?.GEMINI_API_KEY,
+            deadlineMs
+          )) {
+            if (chunk.delta) {
+              committed = true;
+              modelUsed = chunk.model || modelUsed;
+              await stream.writeSSE({
+                event: "delta",
+                data: JSON.stringify({ text: chunk.delta }),
+              });
+            }
+            if (chunk.done) {
+              await stream.writeSSE({
+                event: "done",
+                data: JSON.stringify({ model: modelUsed }),
+              });
+              return;
+            }
+            if (chunk.error) break;
+          }
+
+          // Phase 2: Workers AI streaming — only if Gemini produced nothing.
+          // Once a token was emitted, we cannot switch providers seamlessly.
+          if (!committed) {
+            for await (const chunk of askWorkersAIStream(
+              prompt,
+              relevantChunks,
+              c.env?.AI,
+              deadlineMs
+            )) {
+              if (chunk.delta) {
+                committed = true;
+                modelUsed = chunk.model || modelUsed;
+                await stream.writeSSE({
+                  event: "delta",
+                  data: JSON.stringify({ text: chunk.delta }),
+                });
+              }
+              if (chunk.done) {
+                await stream.writeSSE({
+                  event: "done",
+                  data: JSON.stringify({ model: modelUsed }),
+                });
+                return;
+              }
+              if (chunk.error) break;
+            }
+          }
+
+          // Phase 3: Give up.
+          if (committed) {
+            await stream.writeSSE({
+              event: "done",
+              data: JSON.stringify({ model: modelUsed, partial: true }),
+            });
+          } else {
+            await stream.writeSSE({
+              event: "error",
+              data: JSON.stringify({
+                message:
+                  "All AI services are temporarily busy. Please try again in a few moments.",
+              }),
+            });
+          }
+        } catch (streamErr) {
+          const msg =
+            streamErr instanceof Error ? streamErr.message : "Stream error";
+          console.error("SSE stream error:", streamErr);
+          try {
+            await stream.writeSSE({
+              event: "error",
+              data: JSON.stringify({ message: msg }),
+            });
+          } catch {
+            // client already disconnected
+          }
+        }
+      });
+    }
+
+    // 3b. Legacy buffered JSON path (backward compatibility).
     let result = await askGemini(prompt, relevantChunks, c.env?.GEMINI_API_KEY, deadlineMs);
 
     if (!result) {
@@ -167,11 +276,7 @@ app.post("/api/chat", async (c) => {
     return c.json({
       answer: result.answer,
       model: result.modelUsed,
-      sources: relevantChunks.map((c) => ({
-        id: c.id,
-        title: c.title,
-        category: c.category,
-      })),
+      sources: sourcesPayload,
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Internal Server Error";

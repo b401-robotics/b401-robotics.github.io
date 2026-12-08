@@ -336,6 +336,86 @@ function writeCache(question: string, data: ChatResponse): void {
   }
 }
 
+interface SseHandlers {
+  onMeta?: (data: { sources?: ChatSource[]; model?: string }) => void;
+  onDelta?: (text: string) => void;
+  onDone?: (data: { model?: string; partial?: boolean }) => void;
+  onError?: (message: string) => void;
+}
+
+/**
+ * Parse a `text/event-stream` response body into dispatched events.
+ * Blocks are separated by blank lines; each block has `event:` + `data:` lines
+ * whose `data:` payloads are concatenated per the SSE spec and then JSON-parsed.
+ */
+async function consumeSseStream(
+  res: Response,
+  handlers: SseHandlers,
+): Promise<void> {
+  if (!res.body) {
+    throw new Error("Streaming response has no body");
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      let sepIdx: number;
+      while ((sepIdx = buffer.indexOf("\n\n")) !== -1) {
+        const block = buffer.slice(0, sepIdx);
+        buffer = buffer.slice(sepIdx + 2);
+
+        let eventName = "";
+        const dataLines: string[] = [];
+        for (const line of block.split("\n")) {
+          if (line.startsWith("event:")) {
+            eventName = line.slice(6).trim();
+          } else if (line.startsWith("data:")) {
+            dataLines.push(line.slice(5).trimStart());
+          }
+        }
+        if (!eventName || dataLines.length === 0) continue;
+
+        let data: Record<string, unknown>;
+        try {
+          data = JSON.parse(dataLines.join("\n")) as Record<string, unknown>;
+        } catch {
+          continue;
+        }
+
+        if (eventName === "meta") {
+          handlers.onMeta?.(data as { sources?: ChatSource[]; model?: string });
+        } else if (eventName === "delta") {
+          const text = typeof data.text === "string" ? data.text : "";
+          if (text) handlers.onDelta?.(text);
+        } else if (eventName === "done") {
+          handlers.onDone?.(data as { model?: string; partial?: boolean });
+        } else if (eventName === "error") {
+          const message =
+            typeof data.message === "string" ? data.message : "Stream error";
+          handlers.onError?.(message);
+        }
+      }
+    }
+  } finally {
+    try {
+      await reader.cancel();
+    } catch {
+      // reader may already be released
+    }
+  }
+}
+
+function streamUrl(): string {
+  const separator = CHATBOT_API_URL.includes("?") ? "&" : "?";
+  return `${CHATBOT_API_URL}${separator}stream=1`;
+}
+
 export function ChatbotSection() {
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
@@ -402,9 +482,12 @@ export function ChatbotSection() {
     setUsedFallback(false);
 
     const attempt = () =>
-      fetch(CHATBOT_API_URL, {
+      fetch(streamUrl(), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "text/event-stream",
+        },
         body: JSON.stringify({ prompt: question }),
       });
 
@@ -426,19 +509,88 @@ export function ChatbotSection() {
         return;
       }
 
-      const data = (await res.json().catch(() => null)) as ChatResponse | null;
+      const contentType = (res.headers.get("content-type") || "").toLowerCase();
 
-      if (!res.ok) {
-        throw new Error(data?.error || `Server responded with status ${res.status}`);
+      // Legacy JSON path — guardrail refusals, validation errors, or any
+      // response that isn't SSE (backward-compatible fallback).
+      if (!contentType.includes("text/event-stream")) {
+        const data = (await res.json().catch(() => null)) as ChatResponse | null;
+
+        if (!res.ok) {
+          throw new Error(
+            data?.error || `Server responded with status ${res.status}`,
+          );
+        }
+
+        if (!data || typeof data.answer !== "string") {
+          throw new Error(
+            "Received an invalid response from the assistant service.",
+          );
+        }
+
+        setResult(data);
+        // Cache only genuine answers; flagged guardrail notices are cheap to recompute.
+        if (!data.flagged) writeCache(question, data);
+        if (!questionToAsk) setPrompt("");
+        return;
       }
 
-      if (!data || typeof data.answer !== "string") {
-        throw new Error("Received an invalid response from the assistant service.");
+      // SSE streaming path — render incremental deltas as they arrive.
+      let accumulated = "";
+      let currentSources: ChatSource[] | undefined;
+      let currentModel: string | undefined;
+      let gotDone = false;
+      let streamError: string | null = null;
+
+      await consumeSseStream(res, {
+        onMeta: (meta) => {
+          if (meta.sources) currentSources = meta.sources;
+          if (meta.model) currentModel = meta.model;
+        },
+        onDelta: (text) => {
+          accumulated += text;
+          setResult({
+            answer: accumulated,
+            sources: currentSources,
+            model: currentModel,
+          });
+        },
+        onDone: (done) => {
+          gotDone = true;
+          if (done.model) currentModel = done.model;
+          const finalResult: ChatResponse = {
+            answer: accumulated,
+            sources: currentSources,
+            model: currentModel,
+          };
+          setResult(finalResult);
+          if (!done.partial && accumulated) {
+            writeCache(question, finalResult);
+          }
+        },
+        onError: (msg) => {
+          streamError = msg;
+        },
+      });
+
+      if (streamError) {
+        throw new Error(streamError);
       }
 
-      setResult(data);
-      // Cache only genuine answers; flagged guardrail notices are cheap to recompute.
-      if (!data.flagged) writeCache(question, data);
+      if (!gotDone) {
+        if (accumulated) {
+          setResult({
+            answer: accumulated,
+            sources: currentSources,
+            model: currentModel,
+          });
+        } else {
+          throw new Error(
+            "Stream ended before the assistant produced a response.",
+          );
+        }
+      }
+
       if (!questionToAsk) {
         setPrompt("");
       }
@@ -448,6 +600,8 @@ export function ChatbotSection() {
           ? err.message
           : "Unable to reach the assistant service. Please verify your connection.";
       setError(msg);
+      // Preserve any partial answer already rendered; clear the empty shell otherwise.
+      setResult((prev) => (prev && prev.answer ? prev : null));
     } finally {
       setLoading(false);
     }

@@ -1,8 +1,10 @@
 import type { KnowledgeChunk } from "./vectorSearch";
-import { SYSTEM_INSTRUCTION } from "./gemini";
+import { SYSTEM_INSTRUCTION, type StreamChunk } from "./gemini";
 
 // Minimal structural type so we don't need to import @cloudflare/workers-types
 // into this module (the binding is provided by wrangler at runtime).
+// `stream: true` makes `run` return a `ReadableStream` of SSE-encoded chunks
+// instead of the buffered `{ response }` object.
 export interface WorkersAIBinding {
   run: (
     model: string,
@@ -10,8 +12,9 @@ export interface WorkersAIBinding {
       messages: Array<{ role: string; content: string }>;
       max_tokens?: number;
       temperature?: number;
+      stream?: boolean;
     }
-  ) => Promise<{ response?: string }>;
+  ) => Promise<{ response?: string } | ReadableStream<Uint8Array>>;
 }
 
 // Two small, cheap models. Llama 3.1 8B first (better instruction-following),
@@ -77,7 +80,8 @@ export async function askWorkersAI(
         timeoutPromise,
       ]);
 
-      const text = response?.response?.trim();
+      // Non-streaming call: narrow the union return type.
+      const text = (response as { response?: string } | null)?.response?.trim();
       if (text) {
         return { answer: text, modelUsed: model };
       }
@@ -87,4 +91,130 @@ export async function askWorkersAI(
   }
 
   return null;
+}
+
+/**
+ * Streaming variant of askWorkersAI using `stream: true`. Mirrors
+ * askGeminiStream: commits to the first model that emits at least one token,
+ * yields `{ error }` only if no model produced output.
+ */
+export async function* askWorkersAIStream(
+  prompt: string,
+  contextChunks: KnowledgeChunk[],
+  ai: WorkersAIBinding | undefined,
+  deadlineMs?: number
+): AsyncGenerator<StreamChunk, void, unknown> {
+  if (!ai) {
+    yield { error: "Workers AI binding not configured" };
+    return;
+  }
+
+  const contextText = contextChunks
+    .map((c, i) => `=== [SOURCE ${i + 1}: ${c.title} (${c.category})] ===\n${c.content}`)
+    .join("\n\n");
+
+  const userContent = `Lab Documentation Context:\n${contextText}\n\nUser Question:\n${prompt}`;
+
+  let lastError = "All Workers AI models failed.";
+
+  for (const model of rotatedFallbackOrder()) {
+    const remaining = deadlineMs !== undefined ? deadlineMs - Date.now() : 8000;
+    if (remaining <= 1000) break;
+
+    try {
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(
+          () => reject(new Error("Workers AI timeout")),
+          Math.min(8000, remaining)
+        )
+      );
+
+      const response = await Promise.race([
+        ai.run(model, {
+          messages: [
+            { role: "system", content: SYSTEM_INSTRUCTION },
+            { role: "user", content: userContent },
+          ],
+          max_tokens: 800,
+          temperature: 0.3,
+          stream: true,
+        }),
+        timeoutPromise,
+      ]);
+
+      // Some Workers AI providers may ignore `stream: true` and return the
+      // whole object. Handle gracefully by yielding it as a single chunk.
+      const isReadableStream =
+        response != null &&
+        typeof response === "object" &&
+        typeof (response as ReadableStream<Uint8Array>).getReader === "function";
+
+      if (!isReadableStream) {
+        const text = (response as { response?: string } | null)?.response?.trim();
+        if (text) {
+          yield { delta: text, model };
+          yield { done: true, model };
+          return;
+        }
+        lastError = `Non-stream response on ${model}`;
+        continue;
+      }
+
+      const reader = (response as ReadableStream<Uint8Array>).getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let sawAnyToken = false;
+
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          let nlIdx: number;
+          while ((nlIdx = buffer.indexOf("\n\n")) !== -1) {
+            const block = buffer.slice(0, nlIdx);
+            buffer = buffer.slice(nlIdx + 2);
+
+            for (const line of block.split("\n")) {
+              if (!line.startsWith("data:")) continue;
+              const payload = line.slice(5).trim();
+              if (!payload) continue;
+              try {
+                const json = JSON.parse(payload) as { response?: string };
+                if (json.response) {
+                  sawAnyToken = true;
+                  yield { delta: json.response, model };
+                }
+              } catch {
+                // ignore unparseable chunks
+              }
+            }
+          }
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.warn(`Workers AI stream ${model} mid-stream error:`, msg);
+        lastError = msg;
+      } finally {
+        try {
+          await reader.cancel();
+        } catch {
+          // ignore
+        }
+      }
+
+      if (sawAnyToken) {
+        yield { done: true, model };
+        return;
+      }
+      lastError = `Empty stream on ${model}`;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn(`Workers AI stream ${model} failed:`, msg);
+      lastError = msg;
+    }
+  }
+
+  yield { error: lastError };
 }

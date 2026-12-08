@@ -36,6 +36,13 @@ Strict Guidelines:
 6. Language: Respond in the language used by the user (English or Indonesian).
 7. Format: Keep answers direct, friendly, and formatted in clean markdown. Do not repeat the entire context.`;
 
+export interface StreamChunk {
+  delta?: string;
+  model?: string;
+  done?: boolean;
+  error?: string;
+}
+
 export async function askGemini(
   prompt: string,
   contextChunks: KnowledgeChunk[],
@@ -140,4 +147,150 @@ export async function askGemini(
 
   console.warn("All Gemini models failed or timed out.");
   return null;
+}
+
+/**
+ * Streaming variant of askGemini using `:streamGenerateContent?alt=sse`.
+ *
+ * Yields `{ delta }` chunks as they arrive; commits to the first model that
+ * emits at least one non-empty token. If every model in the rotation fails
+ * *before* emitting any token, yields `{ error }` so the caller can fall back
+ * to Workers AI without the client having seen partial output. If a model
+ * emits tokens and then errors mid-stream, yields `{ done: true }` to close
+ * cleanly with whatever arrived (no seamless mid-stream failover is possible).
+ */
+export async function* askGeminiStream(
+  prompt: string,
+  contextChunks: KnowledgeChunk[],
+  apiKey?: string,
+  deadlineMs?: number
+): AsyncGenerator<StreamChunk, void, unknown> {
+  const trimmedKey = apiKey?.trim();
+  if (!trimmedKey) {
+    yield { error: "No Gemini API key" };
+    return;
+  }
+
+  const contextText = contextChunks
+    .map((c, i) => `=== [SOURCE ${i + 1}: ${c.title} (${c.category})] ===\n${c.content}`)
+    .join("\n\n");
+
+  const userContent = `Lab Documentation Context:\n${contextText}\n\nUser Question:\n${prompt}`;
+
+  let lastError = "All Gemini models failed or timed out.";
+
+  for (const model of rotatedModelOrder()) {
+    const remaining = deadlineMs !== undefined ? deadlineMs - Date.now() : 15000;
+    if (remaining <= 500) break;
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(
+      () => controller.abort(),
+      Math.min(12000, remaining)
+    );
+
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": trimmedKey,
+          Accept: "text/event-stream",
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: userContent }] }],
+          systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+          generationConfig: {
+            temperature: 0.3,
+            maxOutputTokens: 800,
+            thinkingConfig: { thinkingLevel: "minimal" },
+          },
+        }),
+      });
+
+      if (res.status === 401 || res.status === 403) {
+        clearTimeout(timeoutId);
+        yield { error: `Auth error HTTP ${res.status}` };
+        return;
+      }
+
+      if (res.status === 429 || res.status === 503 || res.status === 400 || !res.ok || !res.body) {
+        clearTimeout(timeoutId);
+        const errBody = (await res.text().catch(() => "")).slice(0, 300);
+        console.warn(`Gemini stream ${model} HTTP ${res.status}: ${errBody}`);
+        lastError = `HTTP ${res.status} on ${model}`;
+        continue;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let sawAnyToken = false;
+
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          let nlIdx: number;
+          while ((nlIdx = buffer.indexOf("\n\n")) !== -1) {
+            const block = buffer.slice(0, nlIdx);
+            buffer = buffer.slice(nlIdx + 2);
+
+            for (const line of block.split("\n")) {
+              if (!line.startsWith("data:")) continue;
+              const payload = line.slice(5).trim();
+              if (!payload) continue;
+              try {
+                const json = JSON.parse(payload) as {
+                  candidates?: Array<{
+                    content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+                  }>;
+                };
+                const parts = json.candidates?.[0]?.content?.parts;
+                if (!parts) continue;
+                const text = parts
+                  .filter((p) => !p.thought && p.text)
+                  .map((p) => p.text)
+                  .join("");
+                if (text) {
+                  sawAnyToken = true;
+                  yield { delta: text, model };
+                }
+              } catch {
+                // ignore unparseable SSE data lines
+              }
+            }
+          }
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.warn(`Gemini stream ${model} mid-stream error:`, msg);
+        lastError = msg;
+      } finally {
+        clearTimeout(timeoutId);
+        try {
+          await reader.cancel();
+        } catch {
+          // reader may already be released
+        }
+      }
+
+      if (sawAnyToken) {
+        yield { done: true, model };
+        return;
+      }
+      lastError = `Empty stream on ${model}`;
+    } catch (err) {
+      clearTimeout(timeoutId);
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn(`Gemini stream ${model} failed:`, msg);
+      lastError = msg;
+    }
+  }
+
+  yield { error: lastError };
 }
